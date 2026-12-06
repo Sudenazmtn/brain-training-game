@@ -1,0 +1,8 @@
+# Derleme çıktıları
+out/
+*.class
+
+# IntelliJ IDEA kişisel ayarları
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
