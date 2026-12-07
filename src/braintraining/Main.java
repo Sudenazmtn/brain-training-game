@@ -3,6 +3,7 @@ package braintraining;
 import braintraining.core.BrainGame;
 import braintraining.games.ComingSoonGame;
 import braintraining.games.colorsequence.ColorSequenceGame;
+import braintraining.games.colorword.ColorWordGame;
 import braintraining.ui.MainFrame;
 import braintraining.ui.Theme;
 
@@ -23,7 +24,7 @@ public final class Main {
         SwingUtilities.invokeLater(() -> {
             BrainGame[] games = {
                 new ColorSequenceGame(),
-                new ComingSoonGame("Renk mi Kelime mi?", "Dikkat", Theme.ACCENT_ATTENTION),
+                new ColorWordGame(),
                 new ComingSoonGame("Sayı Avı", "Odak", Theme.ACCENT_FOCUS),
                 new ComingSoonGame("Kategori Kartları", "Mantık", Theme.ACCENT_LOGIC)
             };

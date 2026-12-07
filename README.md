@@ -38,8 +38,11 @@ src/braintraining/
 │   └── Theme.java             shared colors and fonts
 └── games/
     ├── ComingSoonGame.java    placeholder for games still in progress
-    └── colorsequence/
-        └── ColorSequenceGame.java
+    ├── colorsequence/
+    │   └── ColorSequenceGame.java
+    └── colorword/
+        ├── ColorWordGame.java
+        └── InkColor.java
 ```
 
 ### Adding a game
