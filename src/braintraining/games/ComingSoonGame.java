@@ -54,6 +54,7 @@ public class ComingSoonGame extends JPanel implements BrainGame {
     @Override public String getSkill() { return skill; }
     @Override public Color getAccentColor() { return accentColor; }
     @Override public JComponent getView() { return this; }
+    @Override public String getInstructions(Difficulty difficulty) { return "Bu oyun henüz yapım aşamasında."; }
     @Override public void start(Difficulty difficulty) { }
     @Override public void stop() { }
     @Override public int getScore() { return 0; }

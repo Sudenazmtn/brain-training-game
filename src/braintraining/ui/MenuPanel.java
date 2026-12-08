@@ -4,12 +4,16 @@ import braintraining.core.BrainGame;
 import braintraining.core.Difficulty;
 
 import javax.swing.*;
+import javax.swing.border.Border;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 /**
  * Ana menü ekranı: zorluk seçimi, oyun listesi ve "Günlük antrenman" butonu.
+ * Bir oyunu açmak için "Oyna" butonuna ya da satırın herhangi bir yerine tıklanabilir.
  *
  * Kullanıcı bir şeye tıkladığında ne yapılacağına menü karar vermez;
  * olayı {@link Listener} ile pencereye bildirir.
@@ -98,7 +102,24 @@ public class MenuPanel extends JPanel {
 
         JPanel row = new JPanel(new BorderLayout(12, 0));
         row.setBackground(Theme.SURFACE);
-        row.setBorder(new LineBorder(Theme.BORDER, 1, true));
+        row.setBorder(restBorder());
+        row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        row.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                listener.onPlay(index);
+            }
+
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                row.setBorder(new LineBorder(game.getAccentColor(), 2, true));
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                row.setBorder(restBorder());
+            }
+        });
         row.add(colorStrip, BorderLayout.WEST);
         row.add(texts, BorderLayout.CENTER);
         row.add(actions, BorderLayout.EAST);
@@ -115,6 +136,12 @@ public class MenuPanel extends JPanel {
     }
 
     // ------------------------------------------------------------------ yardımcılar
+
+    /** Normal kenarlık; boşluk payı sayesinde fareyle üzerine gelince satır kaymaz. */
+    private static Border restBorder() {
+        return BorderFactory.createCompoundBorder(
+                new LineBorder(Theme.BORDER, 1, true), new EmptyBorder(1, 1, 1, 1));
+    }
 
     private static JLabel label(String text, int style, int size, Color color) {
         JLabel label = new JLabel(text);

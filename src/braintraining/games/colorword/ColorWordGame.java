@@ -7,7 +7,9 @@ import braintraining.ui.Theme;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.util.Random;
 
 /**
@@ -19,6 +21,7 @@ import java.util.Random;
  *
  * Puan: doğru cevap sayısı. Zorluk: toplam süre (45 / 30 / 20 saniye).
  * Oyun sonunda, renk ile kelime farklıyken cevapların ne kadar yavaşladığı da gösterilir.
+ * Cevaplar butonlarla ya da 1-4 tuşlarıyla verilebilir.
  */
 public class ColorWordGame extends JPanel implements BrainGame {
 
@@ -75,6 +78,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
         add(timeBar, BorderLayout.NORTH);
         add(wordView, BorderLayout.CENTER);
         add(createAnswerButtons(), BorderLayout.SOUTH);
+        bindAnswerKeys();
     }
 
     // ------------------------------------------------------------------ BrainGame
@@ -86,6 +90,14 @@ public class ColorWordGame extends JPanel implements BrainGame {
     @Override public int getScore() { return correctCount; }
     @Override public String getScoreText() { return correctCount + " doğru"; }
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
+
+    @Override
+    public String getInstructions(Difficulty difficulty) {
+        return "Ekranda bir renk adı göreceksin, ama çoğu zaman başka bir renkle yazılmış olacak."
+                + "<br><br>Kelimeyi değil, <b>yazının rengini</b> seç."
+                + " Süre: " + durationFor(difficulty) / 1000 + " saniye."
+                + "<br><br>Kısayol: 1, 2, 3, 4 tuşları";
+    }
 
     @Override
     public void start(Difficulty difficulty) {
@@ -208,7 +220,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
         InkColor[] colors = InkColor.values();
         for (int i = 0; i < colors.length; i++) {
             InkColor color = colors[i];
-            JButton button = new JButton(color.getButtonLabel());
+            JButton button = new JButton((i + 1) + " · " + color.getButtonLabel());
             button.setFont(BUTTON_FONT);
             button.setFocusable(false);
             button.setPreferredSize(new Dimension(0, 52));
@@ -217,6 +229,26 @@ public class ColorWordGame extends JPanel implements BrainGame {
             panel.add(button);
         }
         return panel;
+    }
+
+    /** 1-4 tuşları (üst sıra ve sayısal tuş takımı) butonlarla aynı sırada cevap verir. */
+    private void bindAnswerKeys() {
+        InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        InkColor[] colors = InkColor.values();
+        for (int i = 0; i < colors.length; i++) {
+            String name = "answer" + i;
+            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + i, 0), name);
+            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1 + i, 0), name);
+            InkColor color = colors[i];
+            getActionMap().put(name, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (isShowing()) {
+                        handleAnswer(color);
+                    }
+                }
+            });
+        }
     }
 
     private void setButtonsEnabled(boolean enabled) {

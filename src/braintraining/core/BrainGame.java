@@ -24,6 +24,15 @@ public interface BrainGame {
     /** Oyunun çizildiği bileşen. Pencere bunu ekrana yerleştirir. */
     JComponent getView();
 
+    /**
+     * Oyun başlamadan önce gösterilen kısa kural açıklaması.
+     * Basit HTML kullanılabilir (örneğin {@code <b>kalın</b>}).
+     * Varsayılan olarak boştur; her oyun kendi kuralını yazar.
+     */
+    default String getInstructions(Difficulty difficulty) {
+        return "";
+    }
+
     /** Oyunu verilen zorlukta sıfırdan başlatır. */
     void start(Difficulty difficulty);
 
