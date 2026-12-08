@@ -12,6 +12,16 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 
 Each game has three difficulty levels: Kolay (easy), Orta (medium), Zor (hard).
 
+Before each game a short "how to play" card is shown, followed by a 3-2-1 countdown.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| Enter | Start the game from the instructions card |
+| 1, 2, 3, 4 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
+| Esc | Back to the menu (asks for confirmation during a game) |
+
 ## Running
 
 Requires JDK 17 or newer. Open the project in IntelliJ IDEA and run `braintraining.Main`.

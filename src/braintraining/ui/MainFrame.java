@@ -22,6 +22,8 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     private int dailyIndex;
     private final String[] dailyResults;
 
+    private GameScreen currentScreen;
+
     public MainFrame(BrainGame[] games) {
         super("Beyin Antrenmanı");
         this.games = games;
@@ -44,33 +46,35 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     @Override
     public void onPlay(int gameIndex) {
         dailyMode = false;
-        openGame(gameIndex);
+        openGame(gameIndex, null);
     }
 
     @Override
     public void onDailyTraining() {
         dailyMode = true;
         dailyIndex = 0;
-        openGame(0);
+        openGame(0, null);
     }
 
     // ------------------------------------------------------------------ ekran geçişleri
 
-    private void openGame(int index) {
+    /**
+     * Oyunun ekranını açar. Oyun hemen başlamaz: önce kural kartı ve geri sayım gösterilir.
+     *
+     * @param previousResult günlük antrenmanda bir önceki oyunun sonucu; yoksa null
+     */
+    private void openGame(int index, String previousResult) {
         BrainGame game = games[index];
         Difficulty difficulty = menuPanel.getSelectedDifficulty();
 
         String progress = dailyMode ? "Oyun " + (index + 1) + "/" + games.length + " · " : "";
         String header = progress + game.getTitle() + " · Seviye: " + difficulty.getLabel();
 
-        showScreen(new GameScreen(game, header, () -> {
-            game.stop();
+        currentScreen = new GameScreen(game, difficulty, header, previousResult, () -> {
             dailyMode = false;
             showMenu();
-        }));
-
-        game.start(difficulty);
-        game.getView().requestFocusInWindow();   // klavye kullanan oyunlar için
+        });
+        showScreen(currentScreen);
     }
 
     private void showMenu() {
@@ -88,6 +92,9 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     private void handleGameFinished(BrainGame game) {
         int index = indexOf(game);
         menuPanel.setLastScore(index, game.getScoreText());
+        if (currentScreen != null) {
+            currentScreen.markFinished();
+        }
 
         if (!dailyMode) {
             showMenu();
@@ -98,7 +105,8 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         dailyIndex++;
 
         if (dailyIndex < games.length) {
-            openGame(dailyIndex);
+            String previousResult = "✓ " + game.getTitle() + " tamamlandı: " + game.getScoreText();
+            openGame(dailyIndex, previousResult);
         } else {
             dailyMode = false;
             showMenu();

@@ -6,7 +6,9 @@ import braintraining.ui.Theme;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Random;
@@ -17,6 +19,7 @@ import java.util.Random;
  * Dört renkli kare sırayla yanar, oyuncu aynı sırayı tıklar. Her doğru turdan
  * sonra diziye bir renk eklenir; ilk hatada oyun biter.
  * Puan: hatasız tamamlanan en uzun dizi. Zorluk: karelerin yanma hızı.
+ * Kareler fareyle ya da 1-4 tuşlarıyla seçilebilir.
  */
 public class ColorSequenceGame extends JPanel implements BrainGame {
 
@@ -29,7 +32,7 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
 
     private static final int FLASH_MS = 200;
     private static final int NEXT_ROUND_DELAY_MS = 800;
-    private static final int GAME_OVER_DELAY_MS = 1800;
+    private static final int GAME_OVER_DELAY_MS = 2600;
 
     private static final Color[] PAD_COLORS = {
         new Color(163, 45, 45), new Color(59, 109, 17), new Color(24, 95, 165), new Color(186, 117, 23)
@@ -40,6 +43,10 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
 
     private static final Font ROUND_FONT = Theme.font(Font.BOLD, 18);
     private static final Font MESSAGE_FONT = Theme.font(Font.BOLD, 20);
+    private static final Font KEY_HINT_FONT = Theme.font(Font.BOLD, 16);
+    private static final Font FOOTER_FONT = Theme.font(Font.PLAIN, 14);
+    private static final Color KEY_HINT_COLOR = new Color(255, 255, 255, 170);
+    private static final Color EXPECTED_OUTLINE = new Color(120, 230, 90);
     private static final int PAD_GAP = 16;
     private static final int PAD_ARC = 24;
     private static final int TOP_MARGIN = 90;
@@ -57,6 +64,8 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     private int showIndex;
     private int inputIndex;
     private int litPad = NO_PAD;
+    private int wrongPad = NO_PAD;      // oyunu bitiren yanlış tıklama
+    private int expectedPad = NO_PAD;   // o anda tıklanması gereken kare
     private int score;
     private String message = "";
     private Runnable onFinish;
@@ -67,9 +76,29 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                handleClick(e.getPoint());
+                handlePad(padAt(e.getPoint()));
             }
         });
+        bindPadKeys();
+    }
+
+    /** 1-4 tuşları (üst sıra ve sayısal tuş takımı) sırasıyla dört kareyi seçer. */
+    private void bindPadKeys() {
+        InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
+        for (int pad = 0; pad < PAD_COUNT; pad++) {
+            String name = "pad" + pad;
+            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + pad, 0), name);
+            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1 + pad, 0), name);
+            final int selectedPad = pad;
+            getActionMap().put(name, new AbstractAction() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    if (isShowing()) {
+                        handlePad(selectedPad);
+                    }
+                }
+            });
+        }
     }
 
     // ------------------------------------------------------------------ BrainGame
@@ -83,6 +112,13 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
 
     @Override
+    public String getInstructions(Difficulty difficulty) {
+        return "Kareler sırayla yanacak. Sırayı aklında tut, sonra <b>aynı sırayla</b> tıkla."
+                + "<br><br>Her doğru turda sıraya bir renk eklenir. İlk hatada oyun biter."
+                + "<br><br>Kısayol: 1, 2, 3, 4 tuşları";
+    }
+
+    @Override
     public void start(Difficulty difficulty) {
         stop();
         int stepDelay = stepDelayFor(difficulty);
@@ -90,6 +126,8 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         showTimer.setInitialDelay(stepDelay);
         length = 0;
         score = 0;
+        wrongPad = NO_PAD;
+        expectedPad = NO_PAD;
         startNextRound();
     }
 
@@ -146,12 +184,8 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         }
     }
 
-    private void handleClick(Point point) {
-        if (phase != Phase.INPUT) {
-            return;
-        }
-        int pad = padAt(point);
-        if (pad == NO_PAD) {
+    private void handlePad(int pad) {
+        if (phase != Phase.INPUT || pad == NO_PAD) {
             return;
         }
 
@@ -159,6 +193,8 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         flashTimer.restart();
 
         if (pad != sequence[inputIndex]) {
+            wrongPad = pad;
+            expectedPad = sequence[inputIndex];
             endGame("Yanlış! Ulaştığın tur: " + score);
             return;
         }
@@ -225,6 +261,7 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         drawRoundCounter(g2);
         drawPads(g2);
         drawMessage(g2);
+        drawFooter(g2);
     }
 
     private void drawRoundCounter(Graphics2D g) {
@@ -240,11 +277,36 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
             g.setColor(lit ? PAD_LIT_COLORS[pad] : PAD_COLORS[pad]);
             g.fillRoundRect(r.x, r.y, r.width, r.height, PAD_ARC, PAD_ARC);
             if (lit) {
-                g.setColor(Color.WHITE);
-                g.setStroke(new BasicStroke(3));
-                g.drawRoundRect(r.x + 3, r.y + 3, r.width - 6, r.height - 6, PAD_ARC - 4, PAD_ARC - 4);
+                drawOutline(g, r, Color.WHITE);
             }
+            if (pad == wrongPad) {
+                drawOutline(g, r, Theme.ERROR);
+            } else if (pad == expectedPad) {
+                drawOutline(g, r, EXPECTED_OUTLINE);
+            }
+
+            g.setFont(KEY_HINT_FONT);
+            g.setColor(KEY_HINT_COLOR);
+            g.drawString(String.valueOf(pad + 1), r.x + 14, r.y + 26);
         }
+    }
+
+    private void drawOutline(Graphics2D g, Rectangle r, Color color) {
+        g.setColor(color);
+        g.setStroke(new BasicStroke(5));
+        g.drawRoundRect(r.x + 4, r.y + 4, r.width - 8, r.height - 8, PAD_ARC - 4, PAD_ARC - 4);
+    }
+
+    /** Oyun yanlış tıklamayla bittiyse doğru karenin hangisi olduğunu açıklar. */
+    private void drawFooter(Graphics2D g) {
+        if (phase != Phase.GAME_OVER || expectedPad == NO_PAD) {
+            return;
+        }
+        String text = "Kırmızı çerçeve senin seçimin, yeşil çerçeve doğrusuydu.";
+        g.setFont(FOOTER_FONT);
+        g.setColor(Theme.TEXT_MUTED);
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(text, (getWidth() - fm.stringWidth(text)) / 2, getHeight() - 14);
     }
 
     private void drawMessage(Graphics2D g) {
