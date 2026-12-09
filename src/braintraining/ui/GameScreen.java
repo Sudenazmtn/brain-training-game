@@ -1,7 +1,7 @@
 package braintraining.ui;
 
 import braintraining.core.BrainGame;
-import braintraining.core.Difficulty;
+import braintraining.core.Stars;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -10,22 +10,32 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 
 /**
- * Bir oyunu baştan sona gösteren ekran.
+ * Bir oyunun bir seviyesini baştan sona gösteren ekran.
  *
- * Akış: kural kartı ("Nasıl oynanır?") → 3-2-1 geri sayım → oyun.
- * Üstteki "← Menü" butonu ve Esc tuşu, oyun sürüyorsa önce onay ister.
+ * Akış: kural kartı ("Nasıl oynanır?") → 3-2-1 geri sayım → oyun → sonuç kartı.
+ * Üstteki "← Geri" butonu ve Esc tuşu, oyun sürüyorsa önce onay ister.
  */
 public class GameScreen extends JPanel {
+
+    /** Bir seviyenin sonucu; sonuç kartında gösterilir. */
+    public record Result(int level, int stars, String scoreText, String goalText,
+                         boolean nextLevelUnlocked, boolean hasNextLevel) {
+
+        public boolean passed() {
+            return stars > 0;
+        }
+    }
 
     private static final String CARD_INTRO = "intro";
     private static final String CARD_COUNTDOWN = "countdown";
     private static final String CARD_GAME = "game";
+    private static final String CARD_RESULT = "result";
 
     private static final int COUNTDOWN_FROM = 3;
     private static final int COUNTDOWN_STEP_MS = 800;
 
     private final BrainGame game;
-    private final Difficulty difficulty;
+    private final int level;
     private final Runnable onExit;
 
     private final CardLayout cardLayout = new CardLayout();
@@ -35,18 +45,20 @@ public class GameScreen extends JPanel {
 
     private String visibleCard;
     private int countdownValue;
-    private boolean inProgress;   // geri sayım başladı ve oyun henüz bitmedi
+    private boolean inProgress;          // geri sayım başladı ve oyun henüz bitmedi
+    private Runnable resultPrimaryAction; // sonuç kartında Enter'ın yapacağı iş
 
     /**
+     * @param backLabel      sol üstteki geri butonunun yazısı ("← Menü", "← Seviyeler")
      * @param headerText     üst çubukta sağda görünen bilgi
      * @param previousResult günlük antrenmanda bir önceki oyunun sonucu; yoksa null
-     * @param onExit         kullanıcı menüye dönmek istediğinde çalışır
+     * @param onExit         kullanıcı geri dönmek istediğinde çalışır
      */
-    public GameScreen(BrainGame game, Difficulty difficulty, String headerText,
+    public GameScreen(BrainGame game, int level, String backLabel, String headerText,
                       String previousResult, Runnable onExit) {
         super(new BorderLayout());
         this.game = game;
-        this.difficulty = difficulty;
+        this.level = level;
         this.onExit = onExit;
         setBackground(Theme.BACKGROUND);
 
@@ -56,10 +68,10 @@ public class GameScreen extends JPanel {
         cards.add(game.getView(), CARD_GAME);
         showCard(CARD_INTRO);
 
-        add(createToolbar(headerText), BorderLayout.NORTH);
+        add(createToolbar(backLabel, headerText), BorderLayout.NORTH);
         add(cards, BorderLayout.CENTER);
 
-        bindKey(KeyEvent.VK_ENTER, "start", this::startCountdown);
+        bindKey(KeyEvent.VK_ENTER, "primary", this::handleEnter);
         bindKey(KeyEvent.VK_ESCAPE, "exit", this::requestExit);
     }
 
@@ -68,7 +80,27 @@ public class GameScreen extends JPanel {
         inProgress = false;
     }
 
+    /**
+     * Seviye sonucunu gösterir.
+     *
+     * @param onNext sonraki seviyeye geçiş; sonraki seviye yoksa ya da açılmadıysa yok sayılır
+     */
+    public void showResult(Result result, Runnable onRetry, Runnable onNext, Runnable onLevels) {
+        boolean canGoNext = result.passed() && result.hasNextLevel();
+        resultPrimaryAction = canGoNext ? onNext : onRetry;
+        cards.add(createResultCard(result, onRetry, canGoNext ? onNext : null, onLevels), CARD_RESULT);
+        showCard(CARD_RESULT);
+    }
+
     // ------------------------------------------------------------------ akış
+
+    private void handleEnter() {
+        if (CARD_INTRO.equals(visibleCard)) {
+            startCountdown();
+        } else if (CARD_RESULT.equals(visibleCard) && resultPrimaryAction != null) {
+            resultPrimaryAction.run();
+        }
+    }
 
     private void startCountdown() {
         if (!CARD_INTRO.equals(visibleCard)) {
@@ -88,7 +120,7 @@ public class GameScreen extends JPanel {
         }
         countdownTimer.stop();
         showCard(CARD_GAME);
-        game.start(difficulty);
+        game.start(level);
         game.getView().requestFocusInWindow();
     }
 
@@ -105,7 +137,7 @@ public class GameScreen extends JPanel {
     private boolean confirmExit() {
         String[] options = {"Evet, çık", "Hayır, devam et"};
         int answer = JOptionPane.showOptionDialog(this,
-                "Oyun yarıda kalacak ve puanın kaydedilmeyecek.\nMenüye dönmek istiyor musun?",
+                "Oyun yarıda kalacak ve puanın kaydedilmeyecek.\nÇıkmak istiyor musun?",
                 "Oyundan çık", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
                 null, options, options[1]);
         return answer == 0;
@@ -116,10 +148,10 @@ public class GameScreen extends JPanel {
         cardLayout.show(cards, name);
     }
 
-    // ------------------------------------------------------------------ yerleşim
+    // ------------------------------------------------------------------ kartlar
 
-    private JComponent createToolbar(String headerText) {
-        JButton backButton = new JButton("← Menü");
+    private JComponent createToolbar(String backLabel, String headerText) {
+        JButton backButton = new JButton(backLabel);
         backButton.setFocusable(false);
         backButton.addActionListener(e -> requestExit());
 
@@ -136,55 +168,117 @@ public class GameScreen extends JPanel {
     }
 
     private JComponent createIntroCard(String previousResult) {
-        JPanel box = new JPanel();
-        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        box.setBackground(Theme.SURFACE);
-        box.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                new EmptyBorder(24, 32, 24, 32)));
+        JPanel box = cardBox();
 
         if (previousResult != null) {
             box.add(centered(label(previousResult, Font.BOLD, 14, Theme.SUCCESS)));
             box.add(Box.createVerticalStrut(16));
         }
 
-        JPanel accent = new JPanel();
-        accent.setBackground(game.getAccentColor());
-        accent.setMaximumSize(new Dimension(60, 5));
-        accent.setPreferredSize(new Dimension(60, 5));
-        box.add(centered(accent));
+        box.add(centered(accentBar()));
         box.add(Box.createVerticalStrut(14));
-
         box.add(centered(label(game.getTitle(), Font.BOLD, 26, Theme.TEXT)));
         box.add(Box.createVerticalStrut(4));
-        box.add(centered(label(game.getSkill() + " · Seviye: " + difficulty.getLabel(),
-                Font.PLAIN, 15, Theme.TEXT_MUTED)));
+        box.add(centered(label(game.getSkill() + " · Seviye " + level, Font.PLAIN, 15, Theme.TEXT_MUTED)));
+
+        String goal = game.getLevelGoal(level);
+        if (!goal.isEmpty()) {
+            box.add(Box.createVerticalStrut(10));
+            box.add(centered(label(goal, Font.BOLD, 16, game.getAccentColor())));
+        }
         box.add(Box.createVerticalStrut(18));
 
-        String instructions = game.getInstructions(difficulty);
+        String instructions = game.getInstructions(level);
         if (!instructions.isEmpty()) {
-            JLabel text = new JLabel("<html><div style='text-align:center; width:300px'>"
-                    + instructions + "</div></html>");
-            text.setFont(Theme.font(Font.PLAIN, 15));
-            text.setForeground(Theme.TEXT);
-            box.add(centered(text));
+            box.add(centered(htmlLabel(instructions, 15)));
             box.add(Box.createVerticalStrut(22));
         }
 
-        JButton startButton = new JButton("Başla");
-        startButton.setFont(Theme.font(Font.BOLD, 16));
-        startButton.setFocusable(false);
-        startButton.setPreferredSize(new Dimension(180, 44));
-        startButton.setMaximumSize(new Dimension(180, 44));
-        startButton.addActionListener(e -> startCountdown());
-        box.add(centered(startButton));
+        box.add(centered(button("Başla", true, this::startCountdown)));
         box.add(Box.createVerticalStrut(8));
         box.add(centered(label("ya da Enter'a bas", Font.PLAIN, 12, Theme.TEXT_MUTED)));
+        return wrap(box);
+    }
 
+    private JComponent createResultCard(Result result, Runnable onRetry, Runnable onNext, Runnable onLevels) {
+        JPanel box = cardBox();
+
+        String headline = result.passed()
+                ? "Seviye " + result.level() + " geçildi!"
+                : "Seviye " + result.level() + " geçilemedi";
+        box.add(centered(label(headline, Font.BOLD, 26, result.passed() ? Theme.SUCCESS : Theme.ERROR)));
+        box.add(Box.createVerticalStrut(14));
+        box.add(centered(new StarsView(result.stars())));
+        box.add(Box.createVerticalStrut(14));
+
+        box.add(centered(label("Puanın: " + result.scoreText(), Font.BOLD, 17, Theme.TEXT)));
+        if (!result.goalText().isEmpty()) {
+            box.add(Box.createVerticalStrut(4));
+            box.add(centered(label(result.goalText(), Font.PLAIN, 14, Theme.TEXT_MUTED)));
+        }
+
+        box.add(Box.createVerticalStrut(12));
+        if (result.nextLevelUnlocked()) {
+            box.add(centered(label("Seviye " + (result.level() + 1) + " açıldı!", Font.BOLD, 16,
+                    Theme.SUCCESS)));
+        } else if (!result.passed()) {
+            box.add(centered(label("Seviyeyi geçmek için hedefe ulaşmalısın. Tekrar dene!",
+                    Font.PLAIN, 14, Theme.TEXT_MUTED)));
+        } else if (result.stars() < Stars.MAX) {
+            box.add(centered(label("Hedefi daha çok aşarsan daha fazla yıldız kazanırsın.",
+                    Font.PLAIN, 14, Theme.TEXT_MUTED)));
+        }
+        box.add(Box.createVerticalStrut(22));
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        buttons.setOpaque(false);
+        buttons.add(button("Seviyeler", false, onLevels));
+        buttons.add(button("Tekrar dene", onNext == null, onRetry));
+        if (onNext != null) {
+            buttons.add(button("Sonraki seviye →", true, onNext));
+        }
+        box.add(centered(buttons));
+        box.add(Box.createVerticalStrut(8));
+        box.add(centered(label(onNext != null ? "Enter: sonraki seviye" : "Enter: tekrar dene",
+                Font.PLAIN, 12, Theme.TEXT_MUTED)));
+        return wrap(box);
+    }
+
+    // ------------------------------------------------------------------ yardımcılar
+
+    private JComponent accentBar() {
+        JPanel bar = new JPanel();
+        bar.setBackground(game.getAccentColor());
+        bar.setMaximumSize(new Dimension(60, 5));
+        bar.setPreferredSize(new Dimension(60, 5));
+        return bar;
+    }
+
+    private static JPanel cardBox() {
+        JPanel box = new JPanel();
+        box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
+        box.setBackground(Theme.SURFACE);
+        box.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
+                new EmptyBorder(24, 32, 24, 32)));
+        return box;
+    }
+
+    private static JComponent wrap(JComponent box) {
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
         wrapper.add(box);
         return wrapper;
+    }
+
+    private static JButton button(String text, boolean primary, Runnable action) {
+        JButton button = new JButton(text);
+        button.setFont(Theme.font(primary ? Font.BOLD : Font.PLAIN, 15));
+        button.setFocusable(false);
+        button.setPreferredSize(new Dimension(Math.max(130, text.length() * 10 + 30), 42));
+        button.setMaximumSize(button.getPreferredSize());
+        button.addActionListener(e -> action.run());
+        return button;
     }
 
     private void bindKey(int keyCode, String name, Runnable action) {
@@ -206,12 +300,19 @@ public class GameScreen extends JPanel {
         return label;
     }
 
+    private static JLabel htmlLabel(String html, int size) {
+        JLabel label = new JLabel("<html><div style='text-align:center; width:300px'>" + html + "</div></html>");
+        label.setFont(Theme.font(Font.PLAIN, size));
+        label.setForeground(Theme.TEXT);
+        return label;
+    }
+
     private static JComponent centered(JComponent component) {
         component.setAlignmentX(Component.CENTER_ALIGNMENT);
         return component;
     }
 
-    // ------------------------------------------------------------------ geri sayım
+    // ------------------------------------------------------------------ çizim bileşenleri
 
     /** Ortada büyük bir sayı (3, 2, 1) çizer. */
     private class CountdownView extends JPanel {
@@ -235,7 +336,7 @@ public class GameScreen extends JPanel {
 
             g2.setFont(hintFont);
             g2.setColor(Theme.TEXT_MUTED);
-            drawCentered(g2, "Hazır ol", cx, cy - 80);
+            drawCentered(g2, "Seviye " + level + " · Hazır ol", cx, cy - 80);
 
             g2.setFont(numberFont);
             g2.setColor(game.getAccentColor());
@@ -245,6 +346,29 @@ public class GameScreen extends JPanel {
         private void drawCentered(Graphics2D g, String text, int cx, int baseline) {
             FontMetrics fm = g.getFontMetrics();
             g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
+        }
+    }
+
+    /** Sonuç kartındaki üç büyük yıldız. */
+    private static class StarsView extends JComponent {
+
+        private static final int STAR_SIZE = 46;
+        private static final int GAP = 10;
+        private final int stars;
+
+        StarsView(int stars) {
+            this.stars = stars;
+            Dimension size = new Dimension(Stars.MAX * STAR_SIZE + (Stars.MAX - 1) * GAP, STAR_SIZE);
+            setPreferredSize(size);
+            setMaximumSize(size);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            StarIcon.paintRow(g2, getWidth() / 2, getHeight() / 2, STAR_SIZE, stars, Stars.MAX, GAP);
+            g2.dispose();
         }
     }
 }

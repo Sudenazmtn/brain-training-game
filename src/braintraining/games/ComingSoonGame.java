@@ -1,7 +1,6 @@
 package braintraining.games;
 
 import braintraining.core.BrainGame;
-import braintraining.core.Difficulty;
 import braintraining.ui.Theme;
 
 import javax.swing.*;
@@ -54,8 +53,11 @@ public class ComingSoonGame extends JPanel implements BrainGame {
     @Override public String getSkill() { return skill; }
     @Override public Color getAccentColor() { return accentColor; }
     @Override public JComponent getView() { return this; }
-    @Override public String getInstructions(Difficulty difficulty) { return "Bu oyun henüz yapım aşamasında."; }
-    @Override public void start(Difficulty difficulty) { }
+    @Override public String getInstructions(int level) { return "Bu oyun henüz yapım aşamasında."; }
+    @Override public void start(int level) { }
+
+    /** Aynı sınıftan birden fazla geçici oyun olduğu için kayıtta başlığı kullanır. */
+    @Override public String getId() { return "ComingSoon." + title; }
     @Override public void stop() { }
     @Override public int getScore() { return 0; }
     @Override public String getScoreText() { return "-"; }

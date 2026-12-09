@@ -1,6 +1,7 @@
 package braintraining;
 
 import braintraining.core.BrainGame;
+import braintraining.core.ProgressStore;
 import braintraining.games.ComingSoonGame;
 import braintraining.games.colorsequence.ColorSequenceGame;
 import braintraining.games.colorword.ColorWordGame;
@@ -28,7 +29,7 @@ public final class Main {
                 new ComingSoonGame("Sayı Avı", "Odak", Theme.ACCENT_FOCUS),
                 new ComingSoonGame("Kategori Kartları", "Mantık", Theme.ACCENT_LOGIC)
             };
-            new MainFrame(games).setVisible(true);
+            new MainFrame(games, new ProgressStore()).setVisible(true);
         });
     }
 }

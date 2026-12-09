@@ -10,17 +10,42 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
 
-Each game has three difficulty levels: Kolay (easy), Orta (medium), Zor (hard).
+Each game has **10 levels**. A level is passed by reaching its goal, which unlocks the next level.
+Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
 
-Before each game a short "how to play" card is shown, followed by a 3-2-1 countdown.
+Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
+"Daily training" plays every game at its highest unlocked level.
+
+### Levels
+
+**Renk Sırası (Color Sequence)**: reach the goal round (level + 3).
+
+| Levels | Pads | Speed | Extra rule |
+|---|---|---|---|
+| 1–3 | 4 | 700 → 600 ms | — |
+| 4–6 | 6 | 550 → 450 ms | — |
+| 7–8 | 6 | 400 → 350 ms | Gets faster every round |
+| 9–10 | 9 | 300 ms | Gets faster, repeat the sequence **backwards** |
+
+**Renk mi Kelime mi? (Color or Word?)**: in 30 seconds, reach the goal with at least 80% accuracy.
+
+| Levels | Colors | Goal | Extra rule |
+|---|---|---|---|
+| 1–2 | 4 | 12–14 | Half of the rounds are easy (word = ink) |
+| 3–4 | 4 | 15–17 | Fewer easy rounds |
+| 5–6 | 6 | 18–20 | A wrong answer costs 2 seconds |
+| 7–8 | 6 | 21–23 | Buttons are shuffled every round |
+| 9–10 | 6 | 24–26 | Some rounds say "pick the WORD" instead of the ink |
+
+Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
 
 | Key | Action |
 |---|---|
-| Enter | Start the game from the instructions card |
-| 1, 2, 3, 4 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
-| Esc | Back to the menu (asks for confirmation during a game) |
+| Enter | Start the level / go to the next level from the result card |
+| 1–9 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
+| Esc | Go back (asks for confirmation during a game) |
 
 ## Running
 
@@ -40,25 +65,33 @@ src/braintraining/
 ├── Main.java                  entry point, builds the list of games
 ├── core/
 │   ├── BrainGame.java         interface every game implements
-│   └── Difficulty.java        EASY / MEDIUM / HARD
+│   ├── ProgressStore.java     saves stars per level to a file
+│   ├── Stars.java             shared rule: score vs. goal → 0-3 stars
+│   └── Difficulty.java        helper: level number → easy / medium / hard
 ├── ui/
 │   ├── MainFrame.java         window, screen switching, daily training flow
-│   ├── MenuPanel.java         main menu
-│   ├── GameScreen.java        toolbar + game view
+│   ├── MenuPanel.java         main menu with progress per game
+│   ├── LevelSelectPanel.java  level map (stars and locks)
+│   ├── GameScreen.java        intro card, countdown, game, result card
+│   ├── StarIcon.java          draws stars
 │   └── Theme.java             shared colors and fonts
 └── games/
     ├── ComingSoonGame.java    placeholder for games still in progress
     ├── colorsequence/
-    │   └── ColorSequenceGame.java
+    │   ├── ColorSequenceGame.java
+    │   └── LevelSettings.java
     └── colorword/
         ├── ColorWordGame.java
-        └── InkColor.java
+        ├── InkColor.java
+        └── LevelSettings.java
 ```
 
 ### Adding a game
 
 1. Create a class that implements `BrainGame`.
-2. Replace the matching `ComingSoonGame` entry in `Main.java`.
+2. Use the level number in `start(int level)` to set up the game. `Difficulty.forLevel(level)` can be used as a quick start.
+3. Override `getStars()` (for example with `Stars.forScore(score, goal)`) and `getLevelGoal(level)`.
+4. Replace the matching `ComingSoonGame` entry in `Main.java`.
 
 ## Team
 

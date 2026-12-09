@@ -1,7 +1,8 @@
 package braintraining.ui;
 
 import braintraining.core.BrainGame;
-import braintraining.core.Difficulty;
+import braintraining.core.ProgressStore;
+import braintraining.core.Stars;
 
 import javax.swing.*;
 import javax.swing.border.Border;
@@ -12,8 +13,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 /**
- * Ana menü ekranı: zorluk seçimi, oyun listesi ve "Günlük antrenman" butonu.
- * Bir oyunu açmak için "Oyna" butonuna ya da satırın herhangi bir yerine tıklanabilir.
+ * Ana menü ekranı: oyun listesi (her oyunun ilerlemesiyle) ve "Günlük antrenman" butonu.
+ * Bir oyunun seviye haritasını açmak için "Oyna" butonuna ya da satırın herhangi bir
+ * yerine tıklanabilir.
  *
  * Kullanıcı bir şeye tıkladığında ne yapılacağına menü karar vermez;
  * olayı {@link Listener} ile pencereye bildirir.
@@ -22,58 +24,51 @@ public class MenuPanel extends JPanel {
 
     /** Menüdeki tıklamaları dinleyen taraf (MainFrame). */
     public interface Listener {
-        void onPlay(int gameIndex);
+        void onOpenGame(int gameIndex);
 
         void onDailyTraining();
     }
 
-    private final JComboBox<Difficulty> difficultyBox = new JComboBox<>(Difficulty.values());
-    private final JLabel[] lastScoreLabels;
+    private final BrainGame[] games;
+    private final ProgressStore progress;
+    private final JLabel[] progressLabels;
 
-    public MenuPanel(BrainGame[] games, Listener listener) {
+    public MenuPanel(BrainGame[] games, ProgressStore progress, Listener listener) {
         super(new BorderLayout(0, 16));
+        this.games = games;
+        this.progress = progress;
+        this.progressLabels = new JLabel[games.length];
+
         setBackground(Theme.BACKGROUND);
         setBorder(new EmptyBorder(24, 28, 24, 28));
 
-        lastScoreLabels = new JLabel[games.length];
-
         add(createHeader(), BorderLayout.NORTH);
-        add(createGameList(games, listener), BorderLayout.CENTER);
-        add(createDailyButton(games.length, listener), BorderLayout.SOUTH);
+        add(createGameList(listener), BorderLayout.CENTER);
+        add(createDailyButton(listener), BorderLayout.SOUTH);
+        refresh();
     }
 
-    public Difficulty getSelectedDifficulty() {
-        return (Difficulty) difficultyBox.getSelectedItem();
-    }
-
-    public void setLastScore(int gameIndex, String scoreText) {
-        lastScoreLabels[gameIndex].setText("Son: " + scoreText);
+    /** Oyunların yıldız ve seviye bilgisini kayıttan yeniden okur. */
+    public void refresh() {
+        for (int i = 0; i < games.length; i++) {
+            String id = games[i].getId();
+            int levelCount = games[i].getLevelCount();
+            int stars = progress.getTotalStars(id, levelCount);
+            int level = progress.getHighestUnlockedLevel(id, levelCount);
+            progressLabels[i].setText(stars + "/" + levelCount * Stars.MAX + "  ·  Seviye " + level);
+        }
     }
 
     // ------------------------------------------------------------------ yerleşim
 
     private JComponent createHeader() {
-        JLabel title = label("Beyin Antrenmanı", Font.BOLD, 28, Theme.TEXT);
-        JLabel subtitle = label("Hafıza · Dikkat · Odak · Mantık", Font.PLAIN, 15, Theme.TEXT_MUTED);
-
-        JPanel titles = transparent(new GridLayout(2, 1));
-        titles.add(title);
-        titles.add(subtitle);
-
-        difficultyBox.setSelectedItem(Difficulty.MEDIUM);
-        difficultyBox.setFocusable(false);
-
-        JPanel difficultyRow = transparent(new BorderLayout());
-        difficultyRow.add(label("Zorluk seviyesi", Font.PLAIN, 15, Theme.TEXT), BorderLayout.WEST);
-        difficultyRow.add(difficultyBox, BorderLayout.EAST);
-
-        JPanel header = transparent(new BorderLayout(0, 12));
-        header.add(titles, BorderLayout.NORTH);
-        header.add(difficultyRow, BorderLayout.SOUTH);
+        JPanel header = transparent(new GridLayout(2, 1));
+        header.add(label("Beyin Antrenmanı", Font.BOLD, 28, Theme.TEXT));
+        header.add(label("Hafıza · Dikkat · Odak · Mantık", Font.PLAIN, 15, Theme.TEXT_MUTED));
         return header;
     }
 
-    private JComponent createGameList(BrainGame[] games, Listener listener) {
+    private JComponent createGameList(Listener listener) {
         JPanel list = transparent(new GridLayout(games.length, 1, 0, 10));
         for (int i = 0; i < games.length; i++) {
             list.add(createGameRow(games[i], i, listener));
@@ -90,14 +85,16 @@ public class MenuPanel extends JPanel {
         texts.add(label(game.getTitle(), Font.BOLD, 18, Theme.TEXT));
         texts.add(label(game.getSkill(), Font.PLAIN, 14, Theme.TEXT_MUTED));
 
-        lastScoreLabels[index] = label("Son: -", Font.PLAIN, 13, Theme.TEXT_MUTED);
+        progressLabels[index] = label("", Font.PLAIN, 13, Theme.TEXT_MUTED);
+        progressLabels[index].setIcon(new StarIcon(15, true));
+        progressLabels[index].setIconTextGap(5);
 
         JButton playButton = new JButton("Oyna");
         playButton.setFocusable(false);
-        playButton.addActionListener(e -> listener.onPlay(index));
+        playButton.addActionListener(e -> listener.onOpenGame(index));
 
         JPanel actions = transparent(new FlowLayout(FlowLayout.RIGHT, 10, 14));
-        actions.add(lastScoreLabels[index]);
+        actions.add(progressLabels[index]);
         actions.add(playButton);
 
         JPanel row = new JPanel(new BorderLayout(12, 0));
@@ -107,7 +104,7 @@ public class MenuPanel extends JPanel {
         row.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                listener.onPlay(index);
+                listener.onOpenGame(index);
             }
 
             @Override
@@ -126,11 +123,12 @@ public class MenuPanel extends JPanel {
         return row;
     }
 
-    private JComponent createDailyButton(int gameCount, Listener listener) {
-        JButton button = new JButton("Günlük antrenman (" + gameCount + " oyun)");
+    private JComponent createDailyButton(Listener listener) {
+        JButton button = new JButton("Günlük antrenman (" + games.length + " oyun)");
         button.setFont(Theme.font(Font.BOLD, 16));
         button.setFocusable(false);
         button.setPreferredSize(new Dimension(0, 48));
+        button.setToolTipText("Her oyunu, açtığın en yüksek seviyede art arda oynatır");
         button.addActionListener(e -> listener.onDailyTraining());
         return button;
     }
