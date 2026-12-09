@@ -1,7 +1,7 @@
 package braintraining.games.colorword;
 
 import braintraining.core.BrainGame;
-import braintraining.core.Difficulty;
+import braintraining.core.Stars;
 import braintraining.ui.Theme;
 
 import javax.swing.*;
@@ -10,50 +10,69 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.util.Arrays;
 import java.util.Random;
 
 /**
  * Renk mi Kelime mi? (Dikkat)
  *
  * Ekranda bir renk adı, çoğu zaman başka bir renkle yazılır (örneğin kırmızı
- * renkte "MAVİ"). Oyuncu kelimeyi değil, yazının rengini seçer.
- * Süre bitene kadar olabildiğince çok doğru cevap verilir.
+ * renkte "MAVİ"). Oyuncu kelimeyi değil, yazının rengini seçer. 30 saniyede
+ * hedef sayıda doğru cevap verilir; en az %80 isabet gerekir.
  *
- * Puan: doğru cevap sayısı. Zorluk: toplam süre (45 / 30 / 20 saniye).
+ * Seviyeler (ayrıntısı {@link LevelSettings} içinde):
+ * <pre>
+ *   1-2   4 renk, turların yarısı kolay
+ *   3-4   4 renk, kolay tur oranı azalır
+ *   5-6   6 renk, yanlış cevap 2 saniye götürür
+ *   7-8   butonların yeri her turda karışır
+ *   9-10  bazı turlarda kural değişir: "KELİMEYİ seç"
+ * </pre>
+ *
  * Oyun sonunda, renk ile kelime farklıyken cevapların ne kadar yavaşladığı da gösterilir.
- * Cevaplar butonlarla ya da 1-4 tuşlarıyla verilebilir.
+ * Cevaplar butonlarla ya da 1-6 tuşlarıyla verilebilir.
  */
 public class ColorWordGame extends JPanel implements BrainGame {
 
     private enum Phase { PLAYING, GAME_OVER }
 
-    /** Kelime ile rengin aynı olduğu turların oranı. Çoğu tur "zor" (farklı) olsun. */
-    private static final double MATCHING_ROUND_CHANCE = 0.25;
+    /** Bu turda neyin seçileceği: yazının rengi mi, kelimenin kendisi mi. */
+    private enum Rule { INK, WORD }
 
+    private static final int MAX_COLORS = InkColor.values().length;
     private static final int TICK_MS = 50;
     private static final int FEEDBACK_MS = 450;
-    private static final int RESULT_DISPLAY_MS = 4500;
+    private static final int RESULT_DISPLAY_MS = 3500;
 
     private static final Font WORD_FONT = Theme.font(Font.BOLD, 64);
-    private static final Font INFO_FONT = Theme.font(Font.PLAIN, 16);
+    private static final Font RULE_FONT = Theme.font(Font.PLAIN, 16);
+    private static final Font RULE_SWITCH_FONT = Theme.font(Font.BOLD, 18);
     private static final Font COUNTER_FONT = Theme.font(Font.BOLD, 18);
     private static final Font FEEDBACK_FONT = Theme.font(Font.BOLD, 22);
     private static final Font RESULT_TITLE_FONT = Theme.font(Font.BOLD, 26);
     private static final Font RESULT_FONT = Theme.font(Font.PLAIN, 17);
     private static final Font BUTTON_FONT = Theme.font(Font.BOLD, 16);
+    private static final Color RULE_SWITCH_BACKGROUND = new Color(255, 236, 179);
 
     private final Random random = new Random();
     private final WordView wordView = new WordView();
     private final JProgressBar timeBar = new JProgressBar();
-    private final JButton[] answerButtons = new JButton[InkColor.values().length];
+    private final JPanel answerPanel = new JPanel();
+    private JButton[] answerButtons = new JButton[0];
 
     private final Timer clockTimer = new Timer(TICK_MS, e -> updateClock());
     private final Timer feedbackTimer = oneShotTimer(FEEDBACK_MS, e -> clearFeedback());
     private final Timer finishTimer = oneShotTimer(RESULT_DISPLAY_MS, e -> notifyFinished());
 
+    private int level = 1;
+    private LevelSettings settings = LevelSettings.forLevel(1);
+    private InkColor[] activeColors = new InkColor[0];
+    private InkColor[] buttonOrder = new InkColor[0];   // butonlarda soldan sağa görünen renkler
+
     private Phase phase = Phase.GAME_OVER;
     private InkColor currentWord;
     private InkColor currentInk;
+    private Rule currentRule = Rule.INK;
     private long roundStartNanos;
     private long endTimeMillis;
 
@@ -74,10 +93,11 @@ public class ColorWordGame extends JPanel implements BrainGame {
         timeBar.setStringPainted(true);
         timeBar.setForeground(Theme.ACCENT_ATTENTION);
         timeBar.setFont(Theme.font(Font.BOLD, 13));
+        answerPanel.setOpaque(false);
 
         add(timeBar, BorderLayout.NORTH);
         add(wordView, BorderLayout.CENTER);
-        add(createAnswerButtons(), BorderLayout.SOUTH);
+        add(answerPanel, BorderLayout.SOUTH);
         bindAnswerKeys();
     }
 
@@ -87,24 +107,55 @@ public class ColorWordGame extends JPanel implements BrainGame {
     @Override public String getSkill() { return "Dikkat"; }
     @Override public Color getAccentColor() { return Theme.ACCENT_ATTENTION; }
     @Override public JComponent getView() { return this; }
+    @Override public int getLevelCount() { return LevelSettings.LEVEL_COUNT; }
     @Override public int getScore() { return correctCount; }
     @Override public String getScoreText() { return correctCount + " doğru"; }
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
 
     @Override
-    public String getInstructions(Difficulty difficulty) {
-        return "Ekranda bir renk adı göreceksin, ama çoğu zaman başka bir renkle yazılmış olacak."
-                + "<br><br>Kelimeyi değil, <b>yazının rengini</b> seç."
-                + " Süre: " + durationFor(difficulty) / 1000 + " saniye."
-                + "<br><br>Kısayol: 1, 2, 3, 4 tuşları";
+    public int getStars() {
+        return passed() ? Stars.forScore(correctCount, settings.targetCorrect()) : 0;
     }
 
     @Override
-    public void start(Difficulty difficulty) {
+    public String getLevelGoal(int level) {
+        return "Hedef: " + LevelSettings.forLevel(level).targetCorrect() + " doğru, en az %"
+                + Math.round(LevelSettings.MIN_ACCURACY * 100) + " isabet";
+    }
+
+    @Override
+    public String getInstructions(int level) {
+        LevelSettings s = LevelSettings.forLevel(level);
+        StringBuilder text = new StringBuilder(
+                "Ekranda bir renk adı göreceksin, ama çoğu zaman başka bir renkle yazılmış olacak."
+                + "<br><br>Kelimeyi değil, <b>yazının rengini</b> seç. Süre: "
+                + LevelSettings.DURATION_MS / 1000 + " saniye.");
+        text.append("<br><br>Bu seviyede <b>").append(s.colorCount()).append(" renk</b> var.");
+        if (s.wrongPenalty()) {
+            text.append(" Yanlış cevap <b>").append(LevelSettings.PENALTY_MS / 1000).append(" saniye</b> götürür.");
+        }
+        if (s.shuffleButtons()) {
+            text.append(" Butonların yeri <b>her turda karışır</b>.");
+        }
+        if (s.hasRuleSwitch()) {
+            text.append("<br>Dikkat: bazı turlarda üstte <b>\"KELİMEYİ seç\"</b> yazar."
+                    + " O turlarda yazının rengini değil, kelimenin kendisini seç!");
+        }
+        text.append("<br><br>Kısayol: 1-").append(s.colorCount()).append(" tuşları");
+        return text.toString();
+    }
+
+    @Override
+    public void start(int level) {
         stop();
-        int durationMs = durationFor(difficulty);
-        timeBar.setMaximum(durationMs);
-        endTimeMillis = System.currentTimeMillis() + durationMs;
+        this.level = level;
+        settings = LevelSettings.forLevel(level);
+        activeColors = Arrays.copyOf(InkColor.values(), settings.colorCount());
+        buttonOrder = activeColors.clone();
+        rebuildAnswerButtons();
+
+        timeBar.setMaximum(LevelSettings.DURATION_MS);
+        endTimeMillis = System.currentTimeMillis() + LevelSettings.DURATION_MS;
 
         correctCount = 0;
         answerCount = 0;
@@ -126,26 +177,23 @@ public class ColorWordGame extends JPanel implements BrainGame {
         finishTimer.stop();
     }
 
-    private static int durationFor(Difficulty difficulty) {
-        return switch (difficulty) {
-            case EASY -> 45_000;
-            case MEDIUM -> 30_000;
-            case HARD -> 20_000;
-        };
-    }
-
     // ------------------------------------------------------------------ oyun akışı
 
     private void nextRound() {
-        InkColor[] colors = InkColor.values();
-        currentWord = colors[random.nextInt(colors.length)];
-
-        if (random.nextDouble() < MATCHING_ROUND_CHANCE) {
+        currentWord = randomColor();
+        if (random.nextDouble() < settings.matchingChance()) {
             currentInk = currentWord;
         } else {
             do {
-                currentInk = colors[random.nextInt(colors.length)];
+                currentInk = randomColor();
             } while (currentInk == currentWord);
+        }
+
+        currentRule = random.nextDouble() < settings.ruleSwitchChance() ? Rule.WORD : Rule.INK;
+
+        if (settings.shuffleButtons()) {
+            shuffle(buttonOrder);
+            updateButtonLabels();
         }
 
         roundStartNanos = System.nanoTime();
@@ -158,29 +206,41 @@ public class ColorWordGame extends JPanel implements BrainGame {
         }
 
         long reactionMs = (System.nanoTime() - roundStartNanos) / 1_000_000;
-        boolean correct = answer == currentInk;
+        InkColor correctAnswer = currentRule == Rule.INK ? currentInk : currentWord;
+        boolean correct = answer == correctAnswer;
 
         answerCount++;
         if (correct) {
             correctCount++;
-            // Tepki süresi yalnızca doğru cevaplarda ölçülür.
-            if (currentWord == currentInk) {
-                matchingStats.add(reactionMs);
-            } else {
-                mismatchStats.add(reactionMs);
+            // Tepki süresi yalnızca normal kuralda ve doğru cevaplarda ölçülür.
+            if (currentRule == Rule.INK) {
+                if (currentWord == currentInk) {
+                    matchingStats.add(reactionMs);
+                } else {
+                    mismatchStats.add(reactionMs);
+                }
             }
+            showFeedback("Doğru", true);
+        } else if (settings.wrongPenalty()) {
+            endTimeMillis -= LevelSettings.PENALTY_MS;
+            showFeedback("Yanlış! −" + LevelSettings.PENALTY_MS / 1000 + " sn", false);
+        } else {
+            showFeedback("Yanlış", false);
         }
 
-        showFeedback(correct);
         nextRound();
+        updateClock();
     }
 
     private void updateClock() {
+        if (phase != Phase.PLAYING) {
+            return;
+        }
         long remaining = Math.max(0, endTimeMillis - System.currentTimeMillis());
         timeBar.setValue((int) remaining);
         timeBar.setString((remaining + 999) / 1000 + " sn");
 
-        if (remaining == 0 && phase == Phase.PLAYING) {
+        if (remaining == 0) {
             endGame();
         }
     }
@@ -195,9 +255,21 @@ public class ColorWordGame extends JPanel implements BrainGame {
         finishTimer.restart();
     }
 
-    private void showFeedback(boolean correct) {
-        feedback = correct ? "Doğru" : "Yanlış";
-        feedbackPositive = correct;
+    private boolean passed() {
+        return correctCount >= settings.targetCorrect() && accuracy() >= LevelSettings.MIN_ACCURACY;
+    }
+
+    private double accuracy() {
+        return answerCount == 0 ? 0 : (double) correctCount / answerCount;
+    }
+
+    private InkColor randomColor() {
+        return activeColors[random.nextInt(activeColors.length)];
+    }
+
+    private void showFeedback(String text, boolean positive) {
+        feedback = text;
+        feedbackPositive = positive;
         feedbackTimer.restart();
     }
 
@@ -214,37 +286,45 @@ public class ColorWordGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ butonlar
 
-    private JComponent createAnswerButtons() {
-        JPanel panel = new JPanel(new GridLayout(2, 2, 10, 10));
-        panel.setOpaque(false);
-        InkColor[] colors = InkColor.values();
-        for (int i = 0; i < colors.length; i++) {
-            InkColor color = colors[i];
-            JButton button = new JButton((i + 1) + " · " + color.getButtonLabel());
+    /** Seviyedeki renk sayısına göre butonları yeniden oluşturur (4 renk: 2x2, 6 renk: 2x3). */
+    private void rebuildAnswerButtons() {
+        answerPanel.removeAll();
+        answerPanel.setLayout(new GridLayout(2, buttonOrder.length / 2, 10, 10));
+        answerButtons = new JButton[buttonOrder.length];
+        for (int i = 0; i < buttonOrder.length; i++) {
+            final int position = i;
+            JButton button = new JButton();
             button.setFont(BUTTON_FONT);
             button.setFocusable(false);
             button.setPreferredSize(new Dimension(0, 52));
-            button.addActionListener(e -> handleAnswer(color));
+            button.addActionListener(e -> handleAnswer(buttonOrder[position]));
             answerButtons[i] = button;
-            panel.add(button);
+            answerPanel.add(button);
         }
-        return panel;
+        updateButtonLabels();
+        answerPanel.revalidate();
+        answerPanel.repaint();
     }
 
-    /** 1-4 tuşları (üst sıra ve sayısal tuş takımı) butonlarla aynı sırada cevap verir. */
+    private void updateButtonLabels() {
+        for (int i = 0; i < answerButtons.length; i++) {
+            answerButtons[i].setText((i + 1) + " · " + buttonOrder[i].getButtonLabel());
+        }
+    }
+
+    /** 1-6 tuşları (üst sıra ve sayısal tuş takımı) butonlarla aynı sırada cevap verir. */
     private void bindAnswerKeys() {
         InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
-        InkColor[] colors = InkColor.values();
-        for (int i = 0; i < colors.length; i++) {
+        for (int i = 0; i < MAX_COLORS; i++) {
             String name = "answer" + i;
             inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + i, 0), name);
             inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1 + i, 0), name);
-            InkColor color = colors[i];
+            final int position = i;
             getActionMap().put(name, new AbstractAction() {
                 @Override
                 public void actionPerformed(ActionEvent e) {
-                    if (isShowing()) {
-                        handleAnswer(color);
+                    if (isShowing() && position < buttonOrder.length) {
+                        handleAnswer(buttonOrder[position]);
                     }
                 }
             });
@@ -259,6 +339,16 @@ public class ColorWordGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ yardımcılar
 
+    /** Fisher-Yates karıştırma. */
+    private void shuffle(InkColor[] array) {
+        for (int i = array.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            InkColor tmp = array[i];
+            array[i] = array[j];
+            array[j] = tmp;
+        }
+    }
+
     private static Timer oneShotTimer(int delayMs, ActionListener action) {
         Timer timer = new Timer(delayMs, action);
         timer.setRepeats(false);
@@ -272,7 +362,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ çizim alanı
 
-    /** Kelimeyi, sayacı, geri bildirimi ve oyun sonu özetini çizen alan. */
+    /** Kelimeyi, sayaçları, kuralı, geri bildirimi ve oyun sonu özetini çizen alan. */
     private class WordView extends JPanel {
 
         WordView() {
@@ -301,9 +391,12 @@ public class ColorWordGame extends JPanel implements BrainGame {
             g.setColor(Theme.TEXT);
             g.drawString("Doğru: " + correctCount, 0, 24);
 
-            g.setFont(INFO_FONT);
-            g.setColor(Theme.TEXT_MUTED);
-            drawCentered(g, "Kelimeyi değil, yazının rengini seç", cx, cy - 70);
+            String goal = "Hedef: " + settings.targetCorrect();
+            FontMetrics fm = g.getFontMetrics();
+            g.setColor(correctCount >= settings.targetCorrect() ? Theme.SUCCESS : Theme.TEXT_MUTED);
+            g.drawString(goal, getWidth() - fm.stringWidth(goal), 24);
+
+            drawRule(g, cx, cy - 70);
 
             if (currentWord != null) {
                 g.setFont(WORD_FONT);
@@ -318,30 +411,51 @@ public class ColorWordGame extends JPanel implements BrainGame {
             }
         }
 
+        /** Bu turun kuralını yazar; kural değiştiyse sarı bir şeritle dikkat çeker. */
+        private void drawRule(Graphics2D g, int cx, int baseline) {
+            if (currentRule == Rule.INK) {
+                g.setFont(RULE_FONT);
+                g.setColor(Theme.TEXT_MUTED);
+                drawCentered(g, "Kelimeyi değil, yazının rengini seç", cx, baseline);
+                return;
+            }
+            String text = "Şimdi KELİMEYİ seç!";
+            g.setFont(RULE_SWITCH_FONT);
+            FontMetrics fm = g.getFontMetrics();
+            int width = fm.stringWidth(text) + 32;
+            g.setColor(RULE_SWITCH_BACKGROUND);
+            g.fillRoundRect(cx - width / 2, baseline - fm.getAscent() - 6, width, fm.getHeight() + 10, 14, 14);
+            g.setColor(Theme.TEXT);
+            drawCentered(g, text, cx, baseline);
+        }
+
         private void drawResults(Graphics2D g) {
             int cx = getWidth() / 2;
-            int y = getHeight() / 2 - 60;
+            int y = getHeight() / 2 - 70;
 
             g.setColor(Theme.TEXT);
             g.setFont(RESULT_TITLE_FONT);
             drawCentered(g, "Süre doldu!", cx, y);
 
             g.setFont(RESULT_FONT);
-            drawCentered(g, "Doğru: " + correctCount + " / " + answerCount, cx, y + 40);
+            long accuracyPercent = Math.round(accuracy() * 100);
+            drawCentered(g, "Doğru: " + correctCount + " / " + answerCount
+                    + "   ·   İsabet: %" + accuracyPercent, cx, y + 40);
+
+            g.setColor(passed() ? Theme.SUCCESS : Theme.ERROR);
+            drawCentered(g, getLevelGoal(level), cx, y + 70);
 
             ReactionStats all = ReactionStats.combine(matchingStats, mismatchStats);
+            g.setColor(Theme.TEXT_MUTED);
             if (all.hasData()) {
-                drawCentered(g, "Ortalama cevap süresi: " + all.averageMs() + " ms", cx, y + 70);
+                drawCentered(g, "Ortalama cevap süresi: " + all.averageMs() + " ms", cx, y + 105);
             }
-
             if (matchingStats.hasData() && mismatchStats.hasData()) {
                 long slowdown = mismatchStats.averageMs() - matchingStats.averageMs();
-                g.setColor(Theme.TEXT_MUTED);
                 if (slowdown > 0) {
-                    drawCentered(g, "Renk ile kelime farklıyken " + slowdown + " ms daha yavaştın.", cx, y + 110);
-                    drawCentered(g, "Bu herkeste olur; çalıştıkça hızlanırsın.", cx, y + 135);
+                    drawCentered(g, "Renk ile kelime farklıyken " + slowdown + " ms daha yavaştın.", cx, y + 135);
                 } else {
-                    drawCentered(g, "Renk ile kelime farklıyken bile yavaşlamadın. Harika!", cx, y + 110);
+                    drawCentered(g, "Renk ile kelime farklıyken bile yavaşlamadın. Harika!", cx, y + 135);
                 }
             }
         }

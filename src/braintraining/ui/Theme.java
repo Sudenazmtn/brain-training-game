@@ -14,6 +14,9 @@ public final class Theme {
     public static final Color TEXT_MUTED = new Color(110, 108, 102);
     public static final Color SUCCESS = new Color(59, 109, 17);
     public static final Color ERROR = new Color(190, 45, 45);
+    public static final Color STAR = new Color(232, 168, 0);
+    public static final Color STAR_EMPTY = new Color(214, 210, 200);
+    public static final Color LOCKED = new Color(236, 234, 228);
 
     public static final Color ACCENT_MEMORY = new Color(163, 45, 45);
     public static final Color ACCENT_ATTENTION = new Color(24, 95, 165);
