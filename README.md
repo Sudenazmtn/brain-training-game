@@ -10,7 +10,7 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
 
-Each game has **10 levels**. A level is passed by reaching its goal, which unlocks the next level.
+Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 10). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
 
 Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
@@ -18,14 +18,20 @@ Before each level a short "how to play" card is shown, followed by a 3-2-1 count
 
 ### Levels
 
-**Renk Sırası (Color Sequence)**: reach the goal round (level + 3).
+**Renk Sırası (Color Sequence)**: 15 levels. Each pad plays its own note (Do, Re, Mi, ...), so the game trains both visual and auditory memory.
 
-| Levels | Pads | Speed | Extra rule |
+| Levels | Pads | Goal | Extra rule |
 |---|---|---|---|
-| 1–3 | 4 | 700 → 600 ms | — |
-| 4–6 | 6 | 550 → 450 ms | — |
-| 7–8 | 6 | 400 → 350 ms | Gets faster every round |
-| 9–10 | 9 | 300 ms | Gets faster, repeat the sequence **backwards** |
+| 1–3 | 4 | 4–6 rounds | — |
+| 4–6 | 6 | 7–9 | — |
+| 7–8 | 6 | 10–11 | Gets faster every round |
+| 9–10 | 9 | 12–13 | Gets faster, repeat the sequence **backwards** |
+| 11 | 6 | 7 | Pads **swap places** after the sequence is shown |
+| 12–14 | 4–6 | 4–5 | **Sound only**: pads don't light up, the sequence is played as notes |
+| 15 | 4 | 4 | Sound only + backwards |
+
+Before a sound-only level, every pad's note is played once so the player can learn them.
+If the computer has no sound device, sound-only levels fall back to lighting the pads.
 
 **Renk mi Kelime mi? (Color or Word?)**: in 30 seconds, reach the goal with at least 80% accuracy.
 
@@ -45,6 +51,7 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 |---|---|
 | Enter | Start the level / go to the next level from the result card |
 | 1–9 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
+| M | Sound on / off (Renk Sırası) |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Running
@@ -67,6 +74,7 @@ src/braintraining/
 │   ├── BrainGame.java         interface every game implements
 │   ├── ProgressStore.java     saves stars per level to a file
 │   ├── Stars.java             shared rule: score vs. goal → 0-3 stars
+│   ├── TonePlayer.java        generates and plays notes (no sound files needed)
 │   └── Difficulty.java        helper: level number → easy / medium / hard
 ├── ui/
 │   ├── MainFrame.java         window, screen switching, daily training flow
