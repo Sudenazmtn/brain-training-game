@@ -1,5 +1,6 @@
 # Derleme çıktıları
 out/
+build/
 *.class
 
 # IntelliJ IDEA kişisel ayarları

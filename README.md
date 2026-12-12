@@ -54,6 +54,20 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | M | Sound on / off (Renk Sırası) |
 | Esc | Go back (asks for confirmation during a game) |
 
+## Play online
+
+**https://sudenazmtn.github.io/brain-training-game/**
+
+The web version runs the same Java Swing game in the browser with [CheerpJ](https://cheerpj.com),
+a Java runtime for the browser (Built with CheerpJ). The page and the JAR live in the `docs/` folder,
+which GitHub Pages serves. Progress is saved in the browser.
+
+To update the web version after changing the code, rebuild the JAR (compiled for Java 17) and commit `docs/`:
+
+```
+powershell -ExecutionPolicy Bypass -File build-web.ps1
+```
+
 ## Running
 
 Requires JDK 17 or newer. Open the project in IntelliJ IDEA and run `braintraining.Main`.
