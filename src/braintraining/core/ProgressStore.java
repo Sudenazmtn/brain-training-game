@@ -15,11 +15,17 @@ import java.util.Properties;
  * Kayıt, kullanıcının ev klasöründeki {@code .brain-training/progress.properties}
  * dosyasında tutulur; program kapanınca kaybolmaz.
  * Örnek satır: {@code ColorSequenceGame.level.4=2}
+ *
+ * Kayıt dosyasının yeri {@code braintraining.progressFile} sistem özelliğiyle
+ * değiştirilebilir. Web sürümü bunu tarayıcının kalıcı klasörüne
+ * ({@code /files/}) yönlendirir; böylece ilerleme sayfa kapanınca da kalır.
  */
 public class ProgressStore {
 
-    private static final Path DEFAULT_FILE =
-            Paths.get(System.getProperty("user.home"), ".brain-training", "progress.properties");
+    /** Kayıt dosyasının yerini değiştiren sistem özelliğinin adı. */
+    public static final String FILE_PROPERTY = "braintraining.progressFile";
+
+    private static final Path DEFAULT_FILE = defaultFile();
 
     private final Path file;
     private final Properties properties = new Properties();
@@ -31,6 +37,14 @@ public class ProgressStore {
     public ProgressStore(Path file) {
         this.file = file;
         load();
+    }
+
+    private static Path defaultFile() {
+        String custom = System.getProperty(FILE_PROPERTY);
+        if (custom != null && !custom.isBlank()) {
+            return Paths.get(custom);
+        }
+        return Paths.get(System.getProperty("user.home"), ".brain-training", "progress.properties");
     }
 
     /** Seviyede kazanılmış en iyi yıldız sayısı (hiç geçilmediyse 0). */

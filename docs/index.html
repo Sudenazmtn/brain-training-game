@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyin Antrenmanı</title>
+  <meta name="description" content="Hafıza, dikkat, odak ve mantık için 4 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --surface: #ffffff;
+      --text: #222220;
+      --muted: #6e6c66;
+      --border: #cdcac2;
+      --memory: #a32d2d;
+      --attention: #185fa5;
+      --focus: #3b6d11;
+      --logic: #7f77dd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 48px; }
+    header h1 { margin: 0; font-size: 34px; }
+    header p { margin: 4px 0 0; color: var(--muted); }
+    .skills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .skill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--c);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+    .skill b { margin-right: 4px; }
+
+    .layout { display: flex; gap: 28px; margin-top: 28px; align-items: flex-start; flex-wrap: wrap; }
+    .game-wrap { flex: 0 0 auto; }
+    #game {
+      width: 640px;
+      height: 720px;
+      max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    #status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 21px; }
+    #status.error { color: var(--memory); }
+
+    aside { flex: 1 1 280px; min-width: 260px; }
+    aside section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    aside h2 { margin: 0 0 8px; font-size: 17px; }
+    aside ul { margin: 0; padding-left: 18px; }
+    aside li { margin: 3px 0; }
+    kbd {
+      display: inline-block;
+      min-width: 22px;
+      padding: 0 6px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: var(--bg);
+      font: 600 13px/20px ui-monospace, Consolas, monospace;
+      text-align: center;
+    }
+    .note { font-size: 14px; color: var(--muted); }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--muted);
+    }
+    footer a { color: var(--attention); }
+  </style>
+  <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Beyin Antrenmanı</h1>
+    <p>Günde birkaç dakikalık zihin egzersizi: 4 oyun, 4 beceri, her oyunda seviyeler ve yıldızlar.</p>
+    <div class="skills">
+      <span class="skill" style="--c: var(--memory)"><b>Hafıza</b>Renk Sırası</span>
+      <span class="skill" style="--c: var(--attention)"><b>Dikkat</b>Renk mi Kelime mi?</span>
+      <span class="skill" style="--c: var(--focus)"><b>Odak</b>Sayı Avı</span>
+      <span class="skill" style="--c: var(--logic)"><b>Mantık</b>Kategori Kartları</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="game-wrap">
+      <div id="game"></div>
+      <div id="status">Oyun yükleniyor… İlk açılış 10-30 saniye sürebilir.</div>
+    </div>
+
+    <aside>
+      <section>
+        <h2>Nasıl oynanır?</h2>
+        <ul>
+          <li>Menüden bir oyun seç, sonra seviye haritasından bir seviye aç.</li>
+          <li>Her seviyenin bir hedefi var. Hedefe ulaşınca sonraki seviye açılır.</li>
+          <li>Hedefi aştıkça daha çok yıldız kazanırsın (en fazla 3).</li>
+          <li>"Günlük antrenman" tüm oyunları art arda oynatır.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Kısayollar</h2>
+        <ul>
+          <li><kbd>Enter</kbd> seviyeyi başlat / sonraki seviye</li>
+          <li><kbd>1</kbd>–<kbd>9</kbd> kare ya da cevap seç</li>
+          <li><kbd>M</kbd> sesi aç/kapat (Renk Sırası)</li>
+          <li><kbd>Esc</kbd> geri dön</li>
+        </ul>
+        <p class="note">Kısayollar çalışmazsa önce oyun alanına bir kez tıkla.</p>
+      </section>
+      <section>
+        <h2>İpuçları</h2>
+        <ul>
+          <li>Renk Sırası'nda her karenin kendi notası var; ileri seviyeler yalnızca sesle oynanır. <b>Sesini aç.</b></li>
+          <li>İlerlemen bu tarayıcıda saklanır.</li>
+          <li>Bilgisayarda Chrome, Edge ya da Firefox ile oyna. Telefonda tam desteklenmez.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer>
+    YZ 203 Görsel Programlama dönem projesi · Erciyes Üniversitesi<br>
+    Sudenaz Metin · Merve Yaman<br>
+    Java Swing ile yazıldı, tarayıcıda <a href="https://cheerpj.com" target="_blank" rel="noopener">CheerpJ</a> ile çalışır (Built with CheerpJ).
+    · <a href="https://github.com/Sudenazmtn/brain-training-game" target="_blank" rel="noopener">Kaynak kod</a>
+  </footer>
+</main>
+
+<script type="module">
+  const status = document.getElementById("status");
+
+  // Sayfanın bulunduğu klasör: GitHub Pages'te "/brain-training-game/", yerelde "/".
+  // CheerpJ'de /app/ sitenin köküne karşılık gelir.
+  const folder = location.pathname.replace(/[^/]*$/, "");
+  const jarPath = "/app" + folder + "brain-training-game.jar";
+
+  try {
+    await cheerpjInit({
+      version: 17,
+      // İlerleme kaydı tarayıcının kalıcı klasörüne (/files/) yazılsın.
+      javaProperties: ["braintraining.progressFile=/files/brain-training/progress.properties"]
+    });
+    cheerpjCreateDisplay(-1, -1, document.getElementById("game"));
+    status.textContent = "Oyun açılıyor…";
+    setTimeout(() => {
+      status.textContent = "Hazır! Kısayollar çalışmazsa oyun alanına bir kez tıkla.";
+    }, 6000);
+    await cheerpjRunJar(jarPath);
+    status.textContent = "Oyun kapandı. Yeniden oynamak için sayfayı yenile.";
+  } catch (error) {
+    console.error(error);
+    status.textContent = "Oyun yüklenemedi. Sayfayı yenilemeyi dene; olmazsa başka bir tarayıcı kullan.";
+    status.classList.add("error");
+  }
+</script>
+</body>
+</html>
