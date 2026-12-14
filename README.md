@@ -6,11 +6,11 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Game | Skill | Idea |
 |---|---|---|
 | Renk Sırası (Color Sequence) | Memory | Repeat a growing sequence of flashing colors |
-| Renk mi Kelime mi? (Color or Word?) | Attention | Pick the ink color, not the written word |
+| Renk mi Kelime mi? (Color or Word?) | Attention | Two clues conflict (ink vs word, arrow vs word...); pick the right one |
 | Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
 
-Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 10). A level is passed by reaching its goal, which unlocks the next level.
+Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 15). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
 
 Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
@@ -33,15 +33,33 @@ Before each level a short "how to play" card is shown, followed by a 3-2-1 count
 Before a sound-only level, every pad's note is played once so the player can learn them.
 If the computer has no sound device, sound-only levels fall back to lighting the pads.
 
-**Renk mi Kelime mi? (Color or Word?)**: in 30 seconds, reach the goal with at least 80% accuracy.
+**Renk mi Kelime mi? (Color or Word?)**: 15 levels. In 30 seconds, reach the goal with at least 80% accuracy.
+Every round shows two pieces of information that conflict, and the player must focus on the right one.
+The game has five modes:
 
-| Levels | Colors | Goal | Extra rule |
+| Mode | Example on screen | Correct answer |
+|---|---|---|
+| Color | the word "BLUE" written in red | the ink color (red) |
+| Direction | an arrow pointing right with "LEFT" on it | where the arrow points (right) |
+| Count | "3 3 3 3" | how many digits (4) |
+| Position | "UP" written at the bottom of a frame | where the word is (down) |
+| Size | a big "2" next to a small "8" | the bigger value (8) |
+
+| Levels | Mode | Goal | Extra rule |
 |---|---|---|---|
-| 1–2 | 4 | 12–14 | Half of the rounds are easy (word = ink) |
-| 3–4 | 4 | 15–17 | Fewer easy rounds |
-| 5–6 | 6 | 18–20 | A wrong answer costs 2 seconds |
-| 7–8 | 6 | 21–23 | Buttons are shuffled every round |
-| 9–10 | 6 | 24–26 | Some rounds say "pick the WORD" instead of the ink |
+| 1–3 | Color (4 → 6 colors) | 12–17 | Fewer easy rounds each level; level 3 adds a 2 s penalty for wrong answers |
+| 4–5 | Direction | 15–17 | Level 5 adds the penalty |
+| 6–7 | Count | 13–15 | Level 7 adds the penalty |
+| 8 | Position | 15 | Penalty |
+| 9 | Size | 15 | Penalty |
+| 10 | Color (6) | 19 | Buttons are **shuffled** every round |
+| 11 | Direction | 16 | Some rounds **switch the rule**: "pick the WORD" |
+| 12 | Position | 15 | **Flash**: each round is visible for only 0.7 s |
+| 13 | Color (6) | 20 | Shuffled buttons + rule switch |
+| 14 | **Mixed**: Color, Direction, Count | 15 | The mode changes every round |
+| 15 | **All five modes** | 15 | Mixed + shuffled buttons + rule switch |
+
+Adding a new mode means writing one `Challenge` subclass and using it in the level table.
 
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
@@ -51,6 +69,7 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 |---|---|
 | Enter | Start the level / go to the next level from the result card |
 | 1–9 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
+| Arrow keys | Answer in Direction, Position and Size modes (Renk mi Kelime mi?) |
 | M | Sound on / off (Renk Sırası) |
 | Esc | Go back (asks for confirmation during a game) |
 
