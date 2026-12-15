@@ -64,8 +64,17 @@ public class MenuPanel extends JPanel {
     private JComponent createHeader() {
         JPanel header = transparent(new GridLayout(2, 1));
         header.add(label("Beyin Antrenmanı", Font.BOLD, 28, Theme.TEXT));
-        header.add(label("Hafıza · Dikkat · Odak · Mantık", Font.PLAIN, 15, Theme.TEXT_MUTED));
+        header.add(label(skillList(), Font.PLAIN, 15, Theme.TEXT_MUTED));
         return header;
+    }
+
+    /** Oyunların becerilerinden alt başlık: "Hafıza · Dikkat · ...". Yeni oyun eklenince kendiliğinden güncellenir. */
+    private String skillList() {
+        StringBuilder text = new StringBuilder();
+        for (BrainGame game : games) {
+            text.append(text.length() == 0 ? "" : " · ").append(game.getSkill());
+        }
+        return text.toString();
     }
 
     private JComponent createGameList(Listener listener) {

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Beyin Antrenmanı</title>
-  <meta name="description" content="Hafıza, dikkat, odak ve mantık için 4 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
+  <meta name="description" content="Hafıza, dikkat, odak, mantık ve planlama için 5 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
   <style>
     :root {
       --bg: #f4f1ea;
@@ -16,6 +16,7 @@
       --attention: #185fa5;
       --focus: #3b6d11;
       --logic: #7f77dd;
+      --planning: #0f8278;
     }
     * { box-sizing: border-box; }
     body {
@@ -92,12 +93,13 @@
 <main>
   <header>
     <h1>Beyin Antrenmanı</h1>
-    <p>Günde birkaç dakikalık zihin egzersizi: 4 oyun, 4 beceri, her oyunda seviyeler ve yıldızlar.</p>
+    <p>Günde birkaç dakikalık zihin egzersizi: 5 oyun, 5 beceri, her oyunda seviyeler ve yıldızlar.</p>
     <div class="skills">
       <span class="skill" style="--c: var(--memory)"><b>Hafıza</b>Renk Sırası</span>
       <span class="skill" style="--c: var(--attention)"><b>Dikkat</b>Renk mi Kelime mi?</span>
       <span class="skill" style="--c: var(--focus)"><b>Odak</b>Sayı Avı</span>
       <span class="skill" style="--c: var(--logic)"><b>Mantık</b>Kategori Kartları</span>
+      <span class="skill" style="--c: var(--planning)"><b>Planlama</b>Su Sıralama</span>
     </div>
   </header>
 
@@ -122,7 +124,9 @@
         <ul>
           <li><kbd>Enter</kbd> seviyeyi başlat / sonraki seviye</li>
           <li><kbd>1</kbd>–<kbd>9</kbd> kare ya da cevap seç</li>
+          <li>Ok tuşları yön, konum ve boyut cevabı (Renk mi Kelime mi?)</li>
           <li><kbd>M</kbd> sesi aç/kapat (Renk Sırası)</li>
+          <li><kbd>U</kbd> geri al, <kbd>R</kbd> baştan başla (Su Sıralama)</li>
           <li><kbd>Esc</kbd> geri dön</li>
         </ul>
         <p class="note">Kısayollar çalışmazsa önce oyun alanına bir kez tıkla.</p>

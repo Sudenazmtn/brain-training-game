@@ -5,6 +5,7 @@ import braintraining.core.ProgressStore;
 import braintraining.games.ComingSoonGame;
 import braintraining.games.colorsequence.ColorSequenceGame;
 import braintraining.games.colorword.ColorWordGame;
+import braintraining.games.watersort.WaterSortGame;
 import braintraining.ui.MainFrame;
 import braintraining.ui.Theme;
 
@@ -27,7 +28,8 @@ public final class Main {
                 new ColorSequenceGame(),
                 new ColorWordGame(),
                 new ComingSoonGame("Sayı Avı", "Odak", Theme.ACCENT_FOCUS),
-                new ComingSoonGame("Kategori Kartları", "Mantık", Theme.ACCENT_LOGIC)
+                new ComingSoonGame("Kategori Kartları", "Mantık", Theme.ACCENT_LOGIC),
+                new WaterSortGame()
             };
             new MainFrame(games, new ProgressStore()).setVisible(true);
         });

@@ -1,6 +1,6 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with four mini-games for memory, attention, focus and logic.
+A brain training game with five mini-games for memory, attention, focus, logic and planning.
 Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
 
 | Game | Skill | Idea |
@@ -9,8 +9,9 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Renk mi Kelime mi? (Color or Word?) | Attention | Two clues conflict (ink vs word, arrow vs word...); pick the right one |
 | Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
+| Su Sıralama (Water Sort) | Planning | Pour colored liquids between bottles until every bottle has one color |
 
-Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 15). A level is passed by reaching its goal, which unlocks the next level.
+Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 15, Su Sıralama 15). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
 
 Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
@@ -61,6 +62,21 @@ The game has five modes:
 
 Adding a new mode means writing one `Challenge` subclass and using it in the level table.
 
+**Su Sıralama (Water Sort)**: 15 levels. Click a bottle, then click another bottle to pour. Liquid can only go into an empty bottle or onto the same color, and only if there is space. The level is done when every bottle holds a single color.
+
+Every level is always the same puzzle (it is generated from the level number). A solver (A* search) checks that the puzzle can be solved and finds the shortest solution. Stars depend on how close the player gets to it.
+
+| Levels | Colors | Extra rule |
+|---|---|---|
+| 1–4 | 3–6 | — (learn the game) |
+| 5 | 5 | **Move limit** |
+| 6 | 7 | — |
+| 7 | 5 | **Hidden layers**: only the top layer is visible, the rest show "?" |
+| 8 | 4 | Only **one** empty bottle |
+| 9 | 5 | **Taller bottles** (5 layers) |
+| 10–14 | 6–9 | Mixes of hidden layers, taller bottles, move limit and fewer undos |
+| 15 | 8 | Hidden layers + move limit + **no undo** |
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -70,6 +86,8 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | Enter | Start the level / go to the next level from the result card |
 | 1–9 | Pick a pad (Renk Sırası) or an answer (Renk mi Kelime mi?) |
 | Arrow keys | Answer in Direction, Position and Size modes (Renk mi Kelime mi?) |
+| U / Ctrl+Z | Undo a pour (Su Sıralama) |
+| R | Restart the level (Su Sıralama) |
 | M | Sound on / off (Renk Sırası) |
 | Esc | Go back (asks for confirmation during a game) |
 
