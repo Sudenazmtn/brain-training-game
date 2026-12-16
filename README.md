@@ -66,6 +66,13 @@ Adding a new mode means writing one `Challenge` subclass and using it in the lev
 
 Every level is always the same puzzle (it is generated from the level number). A solver (A* search) checks that the puzzle can be solved and finds the shortest solution. Stars depend on how close the player gets to it.
 
+Extra features:
+- **Hint**: the solver finds the best next pour from the current state and shows it with an arrow (2 per level, costs 1 star).
+- **Show solution**: the solver plays the whole level step by step (after watching, the level gives at most 1 star).
+- **Symbols (color-blind mode)**: every color also gets a shape, so players who cannot tell colors apart can still play.
+- **Planning stats**: at the end the game shows thinking time before the first move, total time, undos and hints, with short feedback. Similar puzzles (for example the Tower of London test) are used in psychology to measure planning.
+- **Polish**: pour and bottle-complete sounds, drag and drop, and a pour animation where the bottle tilts over the target.
+
 | Levels | Colors | Extra rule |
 |---|---|---|
 | 1–4 | 3–6 | — (learn the game) |
@@ -88,7 +95,9 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | Arrow keys | Answer in Direction, Position and Size modes (Renk mi Kelime mi?) |
 | U / Ctrl+Z | Undo a pour (Su Sıralama) |
 | R | Restart the level (Su Sıralama) |
-| M | Sound on / off (Renk Sırası) |
+| H | Hint (Su Sıralama) |
+| C | Symbols / color-blind mode (Su Sıralama) |
+| M | Sound on/off (Renk Sırası, Su Sıralama) |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Play online
