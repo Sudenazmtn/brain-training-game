@@ -5,6 +5,7 @@ import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Basit ses çalar. Ses dosyası kullanmaz: notaları sinüs dalgası olarak kendisi üretir.
@@ -16,6 +17,7 @@ import java.util.Map;
  *   TonePlayer player = new TonePlayer();
  *   player.playNote(0);     // Do
  *   player.playError();     // kısa, kalın "yanlış" sesi
+ *   player.playPour();      // sıvı dökülürken "glu glu" sesi
  * </pre>
  */
 public class TonePlayer {
@@ -42,6 +44,9 @@ public class TonePlayer {
     private static final int ERROR_MS = 380;
     private static final double ERROR_FREQUENCY = 140.0;
     private static final double VOLUME = 0.35;
+    private static final int POUR_BUBBLES = 3;
+    private static final int BUBBLE_MS = 70;
+    private static final int BUBBLE_GAP_MS = 75;
 
     private final Map<String, Clip> clips = new HashMap<>();
     private boolean available = true;
@@ -76,21 +81,32 @@ public class TonePlayer {
         play(ERROR_FREQUENCY, ERROR_MS, true);
     }
 
+    /** Sıvı dökme sesi: art arda yükselen birkaç kısa "baloncuk". */
+    public void playPour() {
+        playClip("pour", TonePlayer::synthesizePour);
+    }
+
     /** Notaları önceden hazırlar; ilk çalışta gecikme olmaz. */
     public void preload(int noteCount) {
         for (int i = 0; i < noteCount; i++) {
-            clipFor(NOTE_FREQUENCIES[i], NOTE_MS, false);
+            double frequency = NOTE_FREQUENCIES[i];
+            clipFor(toneKey(frequency, NOTE_MS, false), () -> synthesize(frequency, NOTE_MS, false));
         }
-        clipFor(ERROR_FREQUENCY, ERROR_MS, true);
+        clipFor(toneKey(ERROR_FREQUENCY, ERROR_MS, true), () -> synthesize(ERROR_FREQUENCY, ERROR_MS, true));
+        clipFor("pour", TonePlayer::synthesizePour);
     }
 
     // ------------------------------------------------------------------ çalma
 
     private void play(double frequency, int durationMs, boolean harsh) {
+        playClip(toneKey(frequency, durationMs, harsh), () -> synthesize(frequency, durationMs, harsh));
+    }
+
+    private void playClip(String key, Supplier<byte[]> samples) {
         if (muted || !available) {
             return;
         }
-        Clip clip = clipFor(frequency, durationMs, harsh);
+        Clip clip = clipFor(key, samples);
         if (clip == null) {
             return;
         }
@@ -100,17 +116,21 @@ public class TonePlayer {
         clip.start();
     }
 
-    private Clip clipFor(double frequency, int durationMs, boolean harsh) {
+    private static String toneKey(double frequency, int durationMs, boolean harsh) {
+        return frequency + "/" + durationMs + "/" + harsh;
+    }
+
+    /** Sesi bir kez üretip saklar; sonraki çalışlarda hazır olanı kullanır. */
+    private Clip clipFor(String key, Supplier<byte[]> sampleSource) {
         if (!available) {
             return null;
         }
-        String key = frequency + "/" + durationMs + "/" + harsh;
         Clip clip = clips.get(key);
         if (clip != null) {
             return clip;
         }
         try {
-            byte[] samples = synthesize(frequency, durationMs, harsh);
+            byte[] samples = sampleSource.get();
             AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
             clip = AudioSystem.getClip();
             clip.open(format, samples, 0, samples.length);
@@ -153,10 +173,45 @@ public class TonePlayer {
                 envelope *= (double) remaining / fadeOut;   // en sonda tam sıfıra in
             }
 
-            short value = (short) (wave * envelope * VOLUME * Short.MAX_VALUE);
-            data[2 * i] = (byte) (value & 0xFF);
-            data[2 * i + 1] = (byte) ((value >> 8) & 0xFF);
+            writeSample(data, i, wave * envelope * VOLUME);
         }
         return data;
+    }
+
+    /**
+     * "Glu glu" sesi: her baloncuk kısa bir sinüs, frekansı hızla yükselir.
+     * Baloncuklar art arda gelir ve her biri bir öncekinden biraz incedir.
+     */
+    private static byte[] synthesizePour() {
+        int totalMs = (POUR_BUBBLES - 1) * BUBBLE_GAP_MS + BUBBLE_MS;
+        int sampleCount = (int) (SAMPLE_RATE * totalMs / 1000);
+        int bubbleSamples = (int) (SAMPLE_RATE * BUBBLE_MS / 1000);
+        double[] mix = new double[sampleCount];
+
+        for (int b = 0; b < POUR_BUBBLES; b++) {
+            int offset = (int) (SAMPLE_RATE * b * BUBBLE_GAP_MS / 1000);
+            double startFrequency = 260 + 50 * b;
+            double phase = 0;
+            for (int i = 0; i < bubbleSamples && offset + i < sampleCount; i++) {
+                double progress = (double) i / bubbleSamples;
+                double frequency = startFrequency * Math.pow(2.2, progress);   // yükselen ton
+                phase += 2 * Math.PI * frequency / SAMPLE_RATE;
+                double envelope = Math.sin(Math.PI * progress);                  // yumuşak başla, yumuşak bit
+                mix[offset + i] += Math.sin(phase) * envelope;
+            }
+        }
+
+        byte[] data = new byte[sampleCount * 2];
+        for (int i = 0; i < sampleCount; i++) {
+            writeSample(data, i, Math.max(-1, Math.min(1, mix[i])) * VOLUME);
+        }
+        return data;
+    }
+
+    /** -1..1 arasındaki değeri 16 bit örnek olarak yazar. */
+    private static void writeSample(byte[] data, int index, double value) {
+        short sample = (short) (value * Short.MAX_VALUE);
+        data[2 * index] = (byte) (sample & 0xFF);
+        data[2 * index + 1] = (byte) ((sample >> 8) & 0xFF);
     }
 }
