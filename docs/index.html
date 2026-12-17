@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Beyin Antrenmanı</title>
-  <meta name="description" content="Hafıza, dikkat, odak, mantık, planlama ve uzamsal düşünme için 6 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
+  <meta name="description" content="Hafıza, dikkat, odak, mantık, planlama, uzamsal düşünme ve yön bulma için 7 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
   <style>
     :root {
       --bg: #f4f1ea;
@@ -18,6 +18,7 @@
       --logic: #7f77dd;
       --planning: #0f8278;
       --spatial: #c46214;
+      --navigation: #465596;
     }
     * { box-sizing: border-box; }
     body {
@@ -94,7 +95,7 @@
 <main>
   <header>
     <h1>Beyin Antrenmanı</h1>
-    <p>Günde birkaç dakikalık zihin egzersizi: 6 oyun, 6 beceri, her oyunda seviyeler ve yıldızlar.</p>
+    <p>Günde birkaç dakikalık zihin egzersizi: 7 oyun, 7 beceri, her oyunda seviyeler ve yıldızlar.</p>
     <div class="skills">
       <span class="skill" style="--c: var(--memory)"><b>Hafıza</b>Renk Sırası</span>
       <span class="skill" style="--c: var(--attention)"><b>Dikkat</b>Renk mi Kelime mi?</span>
@@ -102,6 +103,7 @@
       <span class="skill" style="--c: var(--logic)"><b>Mantık</b>Kategori Kartları</span>
       <span class="skill" style="--c: var(--planning)"><b>Planlama</b>Su Sıralama</span>
       <span class="skill" style="--c: var(--spatial)"><b>Uzamsal düşünme</b>Zihinden Döndürme</span>
+      <span class="skill" style="--c: var(--navigation)"><b>Yön bulma</b>Labirent Hafızası</span>
     </div>
   </header>
 
@@ -130,6 +132,7 @@
           <li><kbd>M</kbd> sesi aç/kapat (Renk Sırası, Su Sıralama)</li>
           <li><kbd>U</kbd> geri al, <kbd>R</kbd> baştan, <kbd>H</kbd> ipucu, <kbd>C</kbd> simgeler (Su Sıralama)</li>
           <li><kbd>←</kbd> Aynı, <kbd>→</kbd> Ayna (Zihinden Döndürme)</li>
+          <li>Ok tuşları ya da <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> yürü, <kbd>Boşluk</kbd> hazırım (Labirent Hafızası)</li>
           <li><kbd>Esc</kbd> geri dön</li>
         </ul>
         <p class="note">Kısayollar çalışmazsa önce oyun alanına bir kez tıkla.</p>
