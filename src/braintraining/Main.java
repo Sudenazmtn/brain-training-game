@@ -6,6 +6,7 @@ import braintraining.games.ComingSoonGame;
 import braintraining.games.colorsequence.ColorSequenceGame;
 import braintraining.games.colorword.ColorWordGame;
 import braintraining.games.maze.MazeMemoryGame;
+import braintraining.games.nback.NBackGame;
 import braintraining.games.rotation.MentalRotationGame;
 import braintraining.games.watersort.WaterSortGame;
 import braintraining.ui.MainFrame;
@@ -33,7 +34,8 @@ public final class Main {
                 new ComingSoonGame("Kategori Kartları", "Mantık", Theme.ACCENT_LOGIC),
                 new WaterSortGame(),
                 new MentalRotationGame(),
-                new MazeMemoryGame()
+                new MazeMemoryGame(),
+                new NBackGame()
             };
             new MainFrame(games, new ProgressStore()).setVisible(true);
         });
