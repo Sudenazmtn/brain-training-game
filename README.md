@@ -1,6 +1,6 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with six mini-games for memory, attention, focus, logic, planning and spatial thinking.
+A brain training game with seven mini-games for memory, attention, focus, logic, planning, spatial thinking and navigation.
 Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
 
 | Game | Skill | Idea |
@@ -11,6 +11,7 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
 | Su Sıralama (Water Sort) | Planning | Pour colored liquids between bottles until every bottle has one color |
 | Zihinden Döndürme (Mental Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
+| Labirent Hafızası (Maze Memory) | Navigation | Memorize the way out, then walk the maze with the walls hidden |
 
 Each game has numbered levels (15 levels in each finished game). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
@@ -101,6 +102,23 @@ Shapes are random polyominoes (squares joined at their edges, like Tetris pieces
 
 At the end the game compares answer times for small (≤ 60°) and large (≥ 120°) rotations. This is the Shepard–Metzler finding: people really rotate the shape in their mind, so bigger angles take longer.
 
+**Labirent Hafızası (Maze Memory)**: 15 levels. First the maze and the way out are shown for a few seconds. Then the walls disappear and the player walks out with the arrow keys (or W A S D, or the on-screen arrows). Bumping into a hidden wall costs a life and shows that wall in red. Mazes are generated with a randomized depth-first search, so there is exactly one way between any two cells.
+
+| Levels | Size | Preview | Extra rule |
+|---|---|---|---|
+| 1–4 | 5×5 to 7×7 | Walls + path | Level 4: shorter preview |
+| 5 | 8×8 | Walls + path | Collect a **star** before the exit |
+| 6 | 6×6 | **Walls only**: find the way yourself | — |
+| 7 | 7×7 | The path is **drawn once**, step by step | — |
+| 8 | 8×8 | Walls + path | Two stars |
+| 9 | 7×7 | Walls + path | **Left and right keys are swapped** |
+| 10 | 7×7 | Walls only | One star |
+| 11 | 6×6 | Walls + path | While walking, the maze is shown **rotated** |
+| 12–14 | 7×7 to 9×9 | Mixed | Stars, swapped keys, rotation |
+| 15 | 8×8 | Walls only | Two stars + rotated maze, 4 lives |
+
+Stars: no bumps = 3, one bump = 2, more = 1.
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -116,6 +134,8 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | C | Symbols / color-blind mode (Su Sıralama) |
 | M | Sound on/off (Renk Sırası, Su Sıralama) |
 | ← / → | Same / Mirror (Zihinden Döndürme) |
+| Arrow keys / W A S D | Walk (Labirent Hafızası) |
+| Space | Done memorizing, start walking (Labirent Hafızası) |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Play online
@@ -176,9 +196,13 @@ src/braintraining/
     │   ├── PuzzleSolver.java  A* search for the shortest solution
     │   ├── BottlePainter.java drawing
     │   └── LevelSettings.java
-    └── rotation/
-        ├── MentalRotationGame.java
-        ├── Shape.java         random mirror-different polyominoes
+    ├── rotation/
+    │   ├── MentalRotationGame.java
+    │   ├── Shape.java         random mirror-different polyominoes
+    │   └── LevelSettings.java
+    └── maze/
+        ├── MazeMemoryGame.java
+        ├── Maze.java          maze generation (DFS) and paths (BFS)
         └── LevelSettings.java
 ```
 
