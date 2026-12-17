@@ -1,6 +1,6 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with seven mini-games for memory, attention, focus, logic, planning, spatial thinking and navigation.
+A brain training game with eight mini-games for memory, attention, focus, logic, planning, spatial thinking, navigation and working memory.
 Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
 
 | Game | Skill | Idea |
@@ -12,6 +12,7 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Su Sıralama (Water Sort) | Planning | Pour colored liquids between bottles until every bottle has one color |
 | Zihinden Döndürme (Mental Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
 | Labirent Hafızası (Maze Memory) | Navigation | Memorize the way out, then walk the maze with the walls hidden |
+| N-Geri (N-Back) | Working memory | Press when the square (or note) is the same as N steps back |
 
 Each game has numbered levels (15 levels in each finished game). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
@@ -119,6 +120,23 @@ At the end the game compares answer times for small (≤ 60°) and large (≥ 12
 
 Stars: no bumps = 3, one bump = 2, more = 1.
 
+**N-Geri (N-Back)**: 15 levels. Each step a square lights up on a 3×3 grid and/or a note plays. The player presses when it is the same as N steps back. About 30% of steps are matches.
+Score = (caught matches − wrong presses) / number of matches, so pressing every time and never pressing both score 0. Stars: 60% = 1, 75% = 2, 90% = 3.
+
+| Levels | N | Tracks | Extra rule |
+|---|---|---|---|
+| 1–2 | 1 | Position | Level 2 is faster |
+| 3–4 | 2 | Position | — |
+| 5–6 | 1–2 | **Sound only** (notes) | — |
+| 7 | 1 | **Dual**: position + sound at the same time | — |
+| 8 | 2 | Position | Fast (2 s per step) |
+| 9, 11 | 2 | Dual | Level 11 is faster |
+| 10, 12 | 3 | Position | Level 12 is faster |
+| 13–14 | 3 | Sound / Dual | — |
+| 15 | 4 | Position | — |
+
+N-back is one of the most studied working-memory tasks in psychology.
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -136,6 +154,7 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | ← / → | Same / Mirror (Zihinden Döndürme) |
 | Arrow keys / W A S D | Walk (Labirent Hafızası) |
 | Space | Done memorizing, start walking (Labirent Hafızası) |
+| A / L | Position same / sound same (N-Geri); Space when only one is tracked |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Play online
@@ -200,9 +219,12 @@ src/braintraining/
     │   ├── MentalRotationGame.java
     │   ├── Shape.java         random mirror-different polyominoes
     │   └── LevelSettings.java
-    └── maze/
-        ├── MazeMemoryGame.java
-        ├── Maze.java          maze generation (DFS) and paths (BFS)
+    ├── maze/
+    │   ├── MazeMemoryGame.java
+    │   ├── Maze.java          maze generation (DFS) and paths (BFS)
+    │   └── LevelSettings.java
+    └── nback/
+        ├── NBackGame.java
         └── LevelSettings.java
 ```
 
