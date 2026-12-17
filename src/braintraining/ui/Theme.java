@@ -25,7 +25,6 @@ public final class Theme {
     public static final Color ACCENT_PLANNING = new Color(15, 130, 120);
     public static final Color ACCENT_SPATIAL = new Color(196, 98, 20);
     public static final Color ACCENT_NAVIGATION = new Color(70, 85, 150);
-    public static final Color ACCENT_WORKING_MEMORY = new Color(168, 52, 120);
 
     private static final String FONT_FAMILY = "SansSerif";
 
