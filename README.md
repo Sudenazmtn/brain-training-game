@@ -1,6 +1,6 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with eight mini-games for memory, attention, focus, logic, planning, spatial thinking, navigation and working memory.
+A brain training game with seven mini-games for memory, attention, focus, logic, planning, spatial thinking and navigation.
 Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
 
 | Game | Skill | Idea |
@@ -12,7 +12,6 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Su Sıralama (Water Sort) | Planning | Pour colored liquids between bottles until every bottle has one color |
 | Zihinden Döndürme (Mental Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
 | Labirent Hafızası (Maze Memory) | Navigation | Memorize the way out, then walk the maze with the walls hidden |
-| N-Geri (N-Back) | Working memory | Press when the square (or note) is the same as N steps back |
 
 Each game has numbered levels (15 levels in each finished game). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
@@ -87,19 +86,21 @@ Extra features:
 | 10–14 | 6–9 | Mixes of hidden layers, taller bottles, move limit and fewer undos |
 | 15 | 8 | Hidden layers + move limit + **no undo** |
 
-**Zihinden Döndürme (Mental Rotation)**: 15 levels. In 45 seconds, reach the goal with at least 80% accuracy.
+**Zihinden Döndürme (Mental Rotation)**: 15 levels. Within the level's time (20 s at level 1, up to 45 s), reach the goal with at least 80% accuracy.
 Shapes are random polyominoes (squares joined at their edges, like Tetris pieces). Only shapes whose mirror image differs from every rotation are used, so "same or mirror" always has an answer.
 
-| Levels | Squares | Angles | Extra rule |
-|---|---|---|---|
-| 1–3 | 4–5 | 90° steps | Level 3 adds a 2 s penalty for wrong answers |
-| 4–5 | 5–6 | 45° steps | Penalty from level 5 |
-| 6–7 | 6 | any angle | Level 7: the example is rotated too |
-| 8 | 5 | 90° steps | **Which one is the same?** One of three options is the rotated shape, two are mirror images |
-| 9–10 | 6–7 | 45° / any | Level 10: three options |
-| 11 | 6 | any angle | **Flash**: shapes are visible for only 1.5 s |
-| 12–14 | 7–8 | any angle | Mixes of rotated example, three options and flash |
-| 15 | 8 | any angle | Three options + rotated example + flash + penalty |
+| Levels | Squares | Angles | Time | Extra rule |
+|---|---|---|---|---|
+| 1 | 4 | **no rotation** | 20 s | Only "same or mirror"; every answer is explained |
+| 2–3 | 4–5 | 90° steps | 25 s | Every answer is explained |
+| 4 | 5 | 90° steps | 30 s | From here on, only wrong answers are explained |
+| 5–7 | 5–6 | 45° → any angle | 30–35 s | Penalty from level 6 |
+| 8 | 5 | 90° steps | 30 s | **Which one is the same?** (explained) |
+| 9–11 | 6–7 | 45° / any | 35–40 s | Rotated example, three options |
+| 12–14 | 6–8 | any angle | 40–45 s | **Flash** (1.5 s), rotated example, three options |
+| 15 | 8 | any angle | 45 s | Everything together |
+
+**Explanation:** after an answer, the correct shape slowly turns to the example's angle and the example's outline is drawn on top of it. If it is the same shape it fits exactly; if it is the mirror image it does not fit. The clock is paused during the explanation.
 
 At the end the game compares answer times for small (≤ 60°) and large (≥ 120°) rotations. This is the Shepard–Metzler finding: people really rotate the shape in their mind, so bigger angles take longer.
 
@@ -120,23 +121,6 @@ At the end the game compares answer times for small (≤ 60°) and large (≥ 12
 
 Stars: no bumps = 3, one bump = 2, more = 1.
 
-**N-Geri (N-Back)**: 15 levels. Each step a square lights up on a 3×3 grid and/or a note plays. The player presses when it is the same as N steps back. About 30% of steps are matches.
-Score = (caught matches − wrong presses) / number of matches, so pressing every time and never pressing both score 0. Stars: 60% = 1, 75% = 2, 90% = 3.
-
-| Levels | N | Tracks | Extra rule |
-|---|---|---|---|
-| 1–2 | 1 | Position | Level 2 is faster |
-| 3–4 | 2 | Position | — |
-| 5–6 | 1–2 | **Sound only** (notes) | — |
-| 7 | 1 | **Dual**: position + sound at the same time | — |
-| 8 | 2 | Position | Fast (2 s per step) |
-| 9, 11 | 2 | Dual | Level 11 is faster |
-| 10, 12 | 3 | Position | Level 12 is faster |
-| 13–14 | 3 | Sound / Dual | — |
-| 15 | 4 | Position | — |
-
-N-back is one of the most studied working-memory tasks in psychology.
-
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -154,7 +138,6 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | ← / → | Same / Mirror (Zihinden Döndürme) |
 | Arrow keys / W A S D | Walk (Labirent Hafızası) |
 | Space | Done memorizing, start walking (Labirent Hafızası) |
-| A / L | Position same / sound same (N-Geri); Space when only one is tracked |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Play online
@@ -219,12 +202,9 @@ src/braintraining/
     │   ├── MentalRotationGame.java
     │   ├── Shape.java         random mirror-different polyominoes
     │   └── LevelSettings.java
-    ├── maze/
-    │   ├── MazeMemoryGame.java
-    │   ├── Maze.java          maze generation (DFS) and paths (BFS)
-    │   └── LevelSettings.java
-    └── nback/
-        ├── NBackGame.java
+    └── maze/
+        ├── MazeMemoryGame.java
+        ├── Maze.java          maze generation (DFS) and paths (BFS)
         └── LevelSettings.java
 ```
 
