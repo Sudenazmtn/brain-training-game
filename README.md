@@ -1,6 +1,6 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with five mini-games for memory, attention, focus, logic and planning.
+A brain training game with six mini-games for memory, attention, focus, logic, planning and spatial thinking.
 Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
 
 | Game | Skill | Idea |
@@ -10,8 +10,9 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
 | Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
 | Su Sıralama (Water Sort) | Planning | Pour colored liquids between bottles until every bottle has one color |
+| Zihinden Döndürme (Mental Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
 
-Each game has numbered levels (Renk Sırası 15, Renk mi Kelime mi? 15, Su Sıralama 15). A level is passed by reaching its goal, which unlocks the next level.
+Each game has numbered levels (15 levels in each finished game). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved to `~/.brain-training/progress.properties`.
 
 Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
@@ -84,6 +85,22 @@ Extra features:
 | 10–14 | 6–9 | Mixes of hidden layers, taller bottles, move limit and fewer undos |
 | 15 | 8 | Hidden layers + move limit + **no undo** |
 
+**Zihinden Döndürme (Mental Rotation)**: 15 levels. In 45 seconds, reach the goal with at least 80% accuracy.
+Shapes are random polyominoes (squares joined at their edges, like Tetris pieces). Only shapes whose mirror image differs from every rotation are used, so "same or mirror" always has an answer.
+
+| Levels | Squares | Angles | Extra rule |
+|---|---|---|---|
+| 1–3 | 4–5 | 90° steps | Level 3 adds a 2 s penalty for wrong answers |
+| 4–5 | 5–6 | 45° steps | Penalty from level 5 |
+| 6–7 | 6 | any angle | Level 7: the example is rotated too |
+| 8 | 5 | 90° steps | **Which one is the same?** One of three options is the rotated shape, two are mirror images |
+| 9–10 | 6–7 | 45° / any | Level 10: three options |
+| 11 | 6 | any angle | **Flash**: shapes are visible for only 1.5 s |
+| 12–14 | 7–8 | any angle | Mixes of rotated example, three options and flash |
+| 15 | 8 | any angle | Three options + rotated example + flash + penalty |
+
+At the end the game compares answer times for small (≤ 60°) and large (≥ 120°) rotations. This is the Shepard–Metzler finding: people really rotate the shape in their mind, so bigger angles take longer.
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -98,6 +115,7 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | H | Hint (Su Sıralama) |
 | C | Symbols / color-blind mode (Su Sıralama) |
 | M | Sound on/off (Renk Sırası, Su Sıralama) |
+| ← / → | Same / Mirror (Zihinden Döndürme) |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Play online
@@ -148,9 +166,19 @@ src/braintraining/
     ├── colorsequence/
     │   ├── ColorSequenceGame.java
     │   └── LevelSettings.java
-    └── colorword/
-        ├── ColorWordGame.java
-        ├── InkColor.java
+    ├── colorword/
+    │   ├── ColorWordGame.java
+    │   ├── Challenge.java     one class per mode: Color, Direction, Count, Position, Size
+    │   └── LevelSettings.java
+    ├── watersort/
+    │   ├── WaterSortGame.java
+    │   ├── Puzzle.java        bottles and pouring rules
+    │   ├── PuzzleSolver.java  A* search for the shortest solution
+    │   ├── BottlePainter.java drawing
+    │   └── LevelSettings.java
+    └── rotation/
+        ├── MentalRotationGame.java
+        ├── Shape.java         random mirror-different polyominoes
         └── LevelSettings.java
 ```
 
