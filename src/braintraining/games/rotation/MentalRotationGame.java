@@ -24,7 +24,7 @@ import java.util.Random;
  *   <li><b>Hangisi aynı?</b> Üstte örnek, altta üç seçenek; biri örneğin döndürülmüş hali,
  *       ikisi ayna görüntüsü. Oyuncu aynı olanı seçer.</li>
  * </ul>
- * 45 saniyede hedef sayıda doğru cevap verilir; en az %80 isabet gerekir.
+ * Seviyenin süresi içinde (20-45 sn) hedef sayıda doğru cevap verilir; en az %80 isabet gerekir.
  *
  * Psikolojideki Shepard–Metzler deneyine dayanır: insanlar şekli zihninde gerçekten
  * döndürür, bu yüzden açı büyüdükçe cevap süresi uzar. Oyun sonunda bu fark gösterilir.
@@ -38,6 +38,8 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private static final int RESULT_DISPLAY_MS = 4000;
     private static final int SMALL_ANGLE = 60;
     private static final int LARGE_ANGLE = 120;
+    private static final int EXPLAIN_ROTATE_MS = 1000;   // şeklin örneğe doğru dönmesi
+    private static final int EXPLAIN_HOLD_MS = 1600;     // üst üste konmuş haliyle bekleme
 
     private static final String[] PAIR_LABELS = {"Aynı", "Ayna"};
 
@@ -50,6 +52,8 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private static final Font RESULT_FONT = Theme.font(Font.PLAIN, 17);
     private static final Font BUTTON_FONT = Theme.font(Font.BOLD, 16);
     private static final Color SHAPE_EDGE = new Color(255, 255, 255, 200);
+    private static final Color OVERLAY_EDGE = new Color(30, 30, 28);
+    private static final Font REASON_FONT = Theme.font(Font.PLAIN, 15);
 
     private final Random random = new Random();
     private final ShapeView shapeView = new ShapeView();
@@ -75,6 +79,12 @@ public class MentalRotationGame extends JPanel implements BrainGame {
 
     private String feedback = "";
     private boolean feedbackPositive;
+
+    // ---- cevaptan sonraki açıklama animasyonu (saat bu sırada durur)
+    private boolean explaining;
+    private long explainStartNanos;
+    private long explainStartMillis;
+    private String reason = "";
     private Runnable onFinish;
 
     /**
@@ -135,23 +145,34 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         StringBuilder text = new StringBuilder();
         if (s.choice()) {
             text.append("<b>Hangisi aynı?</b> Üstte bir örnek şekil, altta üç seçenek var.")
-                .append(" Biri örneğin <b>döndürülmüş</b> hali, diğer ikisi <b>aynadaki görüntüsü</b>.")
-                .append(" Aynı olanı seç.");
+                .append(" Biri örneğin sadece <b>döndürülmüş</b> hali; diğer ikisi <b>ters çevrilmiş</b> (aynadaki gibi).")
+                .append(" Döndürülmüş olanı seç.");
+        } else if (s.angles() == LevelSettings.AngleSet.NONE) {
+            text.append("Solda bir örnek şekil, sağda ikinci bir şekil var. Sağdaki şekil soldakinin <b>tıpatıp aynısı</b> mı")
+                .append(" (<b>Aynı</b>), yoksa aynada göründüğü gibi <b>sağı solu ters</b> mi (<b>Ayna</b>)?")
+                .append("<br>Bu seviyede şekiller döndürülmüyor; sadece farkı görmeyi öğren.");
         } else {
-            text.append("Sağdaki şekil, soldakinin <b>döndürülmüş</b> hali mi (<b>Aynı</b>),")
-                .append(" yoksa döndürülmüş <b>aynadaki görüntüsü</b> mü (<b>Ayna</b>)?")
-                .append(" Şekli zihninde çevirip karşılaştır.");
+            text.append("Sağdaki şekil, soldaki örneğin <b>döndürülmüş</b> hali mi (<b>Aynı</b>),")
+                .append(" yoksa <b>ters çevrilmiş</b>, aynadaki hali mi (<b>Ayna</b>)?")
+                .append("<br>Sağdakini zihninde çevir: soldakinin üstüne <b>tam oturuyorsa Aynı</b>, ne kadar çevirsen de")
+                .append(" oturmuyorsa <b>Ayna</b>. Sağ el eldiveni gibi düşün: ne kadar çevirirsen çevir sol el eldiveni olmaz.");
         }
-        text.append("<br><br>Şekiller <b>").append(s.cells()).append(" kareden</b> oluşuyor; ");
+        text.append("<br><br>Şekiller <b>").append(s.cells()).append(" kareden</b> oluşuyor");
         text.append(switch (s.angles()) {
-            case RIGHT -> "yalnızca dik açılarla (90°, 180°, 270°) dönüyor.";
-            case STEP_45 -> "45°'nin katlarıyla dönüyor.";
-            case ANY -> "<b>her açıyla</b> dönebiliyor.";
+            case NONE -> ".";
+            case RIGHT -> "; yalnızca dik açılarla (90°, 180°, 270°) dönüyor.";
+            case STEP_45 -> "; 45°'nin katlarıyla dönüyor.";
+            case ANY -> "; <b>her açıyla</b> dönebiliyor.";
         });
         if (s.bothRotated()) {
             text.append(" Örnek şekil de <b>düz durmuyor</b>.");
         }
-        text.append("<br>Süre: ").append(LevelSettings.DURATION_MS / 1000).append(" saniye.");
+        if (s.explain()) {
+            text.append("<br><b>Her cevaptan sonra</b> doğru cevap gösterilecek: şekil yavaşça dönüp örneğin üstüne konacak.");
+        } else {
+            text.append("<br>Yanlış cevap verirsen doğrusu gösterilecek (bu sırada süre durur).");
+        }
+        text.append("<br>Süre: <b>").append(s.seconds()).append(" saniye</b>.");
         if (s.penalty()) {
             text.append(" Yanlış cevap <b>").append(LevelSettings.PENALTY_MS / 1000).append(" saniye</b> götürür.");
         }
@@ -176,10 +197,12 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         largeAngles.reset();
         allAngles.reset();
         feedback = "";
+        reason = "";
+        explaining = false;
 
         rebuildAnswerButtons();
-        timeBar.setMaximum(LevelSettings.DURATION_MS);
-        endTimeMillis = System.currentTimeMillis() + LevelSettings.DURATION_MS;
+        timeBar.setMaximum(settings.durationMs());
+        endTimeMillis = System.currentTimeMillis() + settings.durationMs();
         phase = Phase.PLAYING;
         nextTrial();
         updateClock();
@@ -221,13 +244,14 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     }
 
     private void handleAnswer(int answer) {
-        if (phase != Phase.PLAYING || answer < 0) {
+        if (phase != Phase.PLAYING || explaining || answer < 0) {
             return;
         }
         long reactionMs = (System.nanoTime() - trialStartNanos) / 1_000_000;
         answerCount++;
+        boolean correct = answer == trial.answer();
 
-        if (answer == trial.answer()) {
+        if (correct) {
             correctCount++;
             allAngles.add(reactionMs);
             if (trial.rotation() <= SMALL_ANGLE) {
@@ -235,23 +259,71 @@ public class MentalRotationGame extends JPanel implements BrainGame {
             } else if (trial.rotation() >= LARGE_ANGLE) {
                 largeAngles.add(reactionMs);
             }
-            showFeedback("Doğru", true);
-        } else {
-            String right = settings.choice() ? (trial.answer() + 1) + ". şekildi" : PAIR_LABELS[trial.answer()] + " olacaktı";
-            if (settings.penalty()) {
-                endTimeMillis -= LevelSettings.PENALTY_MS;
-                showFeedback("Yanlış, " + right + "  (−" + LevelSettings.PENALTY_MS / 1000 + " sn)", false);
-            } else {
-                showFeedback("Yanlış, " + right, false);
-            }
+        } else if (settings.penalty()) {
+            endTimeMillis -= LevelSettings.PENALTY_MS;
         }
-        nextTrial();
+
+        if (settings.explain() || !correct) {
+            startExplanation(correct);
+        } else {
+            showFeedback("Doğru", true);
+            nextTrial();
+        }
         updateClock();
+    }
+
+    /**
+     * Doğru cevabı gösterir: doğru şekil yavaşça örneğin açısına döner ve örneğin
+     * çerçevesi üstüne çizilir. Aynıysa tam oturur, aynaysa oturmaz. Bu sırada saat durur.
+     */
+    private void startExplanation(boolean correct) {
+        explaining = true;
+        explainStartNanos = System.nanoTime();
+        explainStartMillis = System.currentTimeMillis();
+        feedbackTimer.stop();
+        String penalty = !correct && settings.penalty() ? "  (−" + LevelSettings.PENALTY_MS / 1000 + " sn)" : "";
+        feedback = (correct ? "Doğru!" : "Yanlış") + penalty;
+        feedbackPositive = correct;
+        if (settings.choice()) {
+            reason = "Aynı olan " + (trial.answer() + 1) + ". şekil: döndürünce örneğin üstüne tam oturuyor.";
+        } else if (trial.answer() == 0) {
+            reason = trial.rotation() == 0
+                    ? "AYNI: iki şekil tıpatıp aynı."
+                    : "AYNI: sağdakini döndürünce soldakinin üstüne tam oturuyor.";
+        } else {
+            reason = trial.rotation() == 0
+                    ? "AYNA: sağı solu ters; aynadaki görüntüsü."
+                    : "AYNA: döndürsen de oturmuyor; şekil ters çevrilmiş.";
+        }
+        setButtonsEnabled(false);
+        shapeView.repaint();
+    }
+
+    /** Açıklama bitti: saat açıklama süresi kadar ileri alınır (süre durmuş sayılır) ve yeni soru gelir. */
+    private void endExplanation() {
+        explaining = false;
+        endTimeMillis += System.currentTimeMillis() - explainStartMillis;
+        feedback = "";
+        reason = "";
+        setButtonsEnabled(true);
+        nextTrial();
+    }
+
+    private double explainProgress() {
+        return (System.nanoTime() - explainStartNanos) / 1_000_000.0;
     }
 
     private void updateClock() {
         if (phase != Phase.PLAYING) {
             return;
+        }
+        if (explaining) {
+            if (explainProgress() >= EXPLAIN_ROTATE_MS + EXPLAIN_HOLD_MS) {
+                endExplanation();
+            } else {
+                shapeView.repaint();
+                return;   // açıklama sırasında süre işlemez
+            }
         }
         long remaining = Math.max(0, endTimeMillis - System.currentTimeMillis());
         timeBar.setValue((int) remaining);
@@ -283,7 +355,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     }
 
     private boolean shapesVisible() {
-        if (settings.flashMs() <= 0) {
+        if (settings.flashMs() <= 0 || explaining) {
             return true;
         }
         return (System.nanoTime() - trialStartNanos) / 1_000_000 < settings.flashMs();
@@ -384,7 +456,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private class ShapeView extends JPanel {
 
         private static final int TOP = 66;
-        private static final int BOTTOM_MARGIN = 40;
+        private static final int BOTTOM_MARGIN = 60;
         private static final int GAP = 16;
 
         ShapeView() {
@@ -416,7 +488,17 @@ public class MentalRotationGame extends JPanel implements BrainGame {
 
             g.setFont(QUESTION_FONT);
             g.setColor(Theme.TEXT_MUTED);
-            drawCentered(g, settings.choice() ? "Hangisi örnekle aynı?" : "Aynı mı, ayna mı?", w / 2, 52);
+            String question;
+            if (explaining) {
+                question = "Doğru cevap gösteriliyor…";
+            } else if (settings.choice()) {
+                question = "Hangisi örneğin sadece döndürülmüş hali?";
+            } else if (settings.angles() == LevelSettings.AngleSet.NONE) {
+                question = "Tıpatıp aynı mı, aynadaki gibi ters mi?";
+            } else {
+                question = "Sağdakini zihninde çevir: soldakinin üstüne tam oturur mu?";
+            }
+            drawCentered(g, question, w / 2, 52);
 
             int areaHeight = getHeight() - TOP - BOTTOM_MARGIN;
             boolean visible = shapesVisible();
@@ -454,24 +536,43 @@ public class MentalRotationGame extends JPanel implements BrainGame {
             for (int i = 0; i < boxes.length; i++) {
                 cell = Math.min(cell, cellSize(shapes[i], shapeArea(boxes[i])));
             }
+            // Açıklama sırasında doğru şekil yavaşça örneğin açısına döner.
+            int explained = settings.choice() ? trial.answer() + 1 : 1;
+            double rotateDone = explaining ? Math.min(1, explainProgress() / EXPLAIN_ROTATE_MS) : 0;
             for (int i = 0; i < boxes.length; i++) {
-                drawSlot(g, boxes[i], captions[i], shapes[i], angles[i], cell, visible);
+                double angle = angles[i];
+                boolean highlight = explaining && i == explained;
+                if (highlight) {
+                    double turn = Math.floorMod(trial.referenceAngle() - angles[i] + 180, 360) - 180;
+                    double eased = rotateDone * rotateDone * (3 - 2 * rotateDone);
+                    angle = angles[i] + turn * eased;
+                }
+                drawSlot(g, boxes[i], captions[i], shapes[i], angle, cell, visible, highlight);
+                if (highlight && rotateDone >= 1) {
+                    // örneğin çerçevesi üstüne: aynıysa tam oturur, aynaysa oturmaz
+                    drawOutline(g, trial.reference(), trial.referenceAngle(), shapeArea(boxes[i]), cell);
+                }
             }
 
             if (!feedback.isEmpty()) {
                 g.setFont(FEEDBACK_FONT);
                 g.setColor(feedbackPositive ? Theme.SUCCESS : Theme.ERROR);
-                drawCentered(g, feedback, w / 2, getHeight() - 10);
+                drawCentered(g, feedback, w / 2, getHeight() - 32);
+            }
+            if (!reason.isEmpty() && rotateDone >= 1) {
+                g.setFont(REASON_FONT);
+                g.setColor(Theme.TEXT);
+                drawCentered(g, reason, w / 2, getHeight() - 8);
             }
         }
 
         /** Beyaz bir kutu, altında başlığı ve ortasında döndürülmüş şekil. */
-        private void drawSlot(Graphics2D g, Rectangle box, String caption, Shape shape, int angle,
-                              double cell, boolean visible) {
+        private void drawSlot(Graphics2D g, Rectangle box, String caption, Shape shape, double angle,
+                              double cell, boolean visible, boolean highlight) {
             g.setColor(Theme.SURFACE);
             g.fillRoundRect(box.x, box.y, box.width, box.height, 18, 18);
-            g.setColor(Theme.BORDER);
-            g.setStroke(new BasicStroke(1f));
+            g.setColor(highlight ? Theme.ACCENT_SPATIAL : Theme.BORDER);
+            g.setStroke(new BasicStroke(highlight ? 3f : 1f));
             g.drawRoundRect(box.x, box.y, box.width, box.height, 18, 18);
 
             g.setFont(CAPTION_FONT);
@@ -501,7 +602,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         }
 
         /** Şekli alanın ortasına, verilen açıyla döndürerek ve verilen hücre boyuyla çizer. */
-        private void drawShape(Graphics2D g, Shape shape, int angle, Rectangle area, double cell) {
+        private void drawShape(Graphics2D g, Shape shape, double angle, Rectangle area, double cell) {
             Graphics2D turned = (Graphics2D) g.create();
             turned.translate(area.getCenterX(), area.getCenterY());
             turned.rotate(Math.toRadians(angle));
@@ -517,6 +618,25 @@ public class MentalRotationGame extends JPanel implements BrainGame {
                 turned.setColor(SHAPE_EDGE);
                 turned.draw(square);
             }
+            turned.dispose();
+        }
+
+        /** Şeklin yalnızca dış çerçevesini kesikli çizgiyle çizer (açıklamada örneği üst üste koymak için). */
+        private void drawOutline(Graphics2D g, Shape shape, double angle, Rectangle area, double cell) {
+            java.awt.geom.Area outline = new java.awt.geom.Area();
+            for (int i = 0; i < shape.size(); i++) {
+                int[] c = shape.cell(i);
+                outline.add(new java.awt.geom.Area(new Rectangle2D.Double(c[0], c[1], 1, 1)));
+            }
+            Graphics2D turned = (Graphics2D) g.create();
+            turned.translate(area.getCenterX(), area.getCenterY());
+            turned.rotate(Math.toRadians(angle));
+            turned.transform(AffineTransform.getScaleInstance(cell, cell));
+            turned.translate(-shape.centerX(), -shape.centerY());
+            turned.setColor(OVERLAY_EDGE);
+            turned.setStroke(new BasicStroke((float) (3.5 / cell), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
+                    10f, new float[] {(float) (7 / cell), (float) (5 / cell)}, 0f));
+            turned.draw(outline);
             turned.dispose();
         }
 
