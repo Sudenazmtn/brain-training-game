@@ -27,7 +27,7 @@ public class ProgressStore {
 
     private static final Path DEFAULT_FILE = defaultFile();
 
-    private final Path file;
+    private Path file;
     private final Properties properties = new Properties();
 
     public ProgressStore() {
@@ -37,6 +37,43 @@ public class ProgressStore {
     public ProgressStore(Path file) {
         this.file = file;
         load();
+    }
+
+    /** Kayıt dosyalarının bulunduğu klasör (oturum dosyası da buraya yazılır). */
+    public static Path dataFolder() {
+        return DEFAULT_FILE.getParent();
+    }
+
+    /** Misafir oyuncunun kayıt dosyası. */
+    public static Path guestFile() {
+        return DEFAULT_FILE;
+    }
+
+    /** Giriş yapmış bir oyuncunun bu bilgisayardaki kayıt dosyası. */
+    public static Path playerFile(String playerId) {
+        return dataFolder().resolve("progress-" + playerId.replaceAll("[^A-Za-z0-9-]", "") + ".properties");
+    }
+
+    /** Başka bir oyuncunun kaydına geçer: eski kayıt bellekten silinir, yenisi okunur. */
+    public void switchTo(Path newFile) {
+        file = newFile;
+        properties.clear();
+        load();
+    }
+
+    /**
+     * Veritabanından gelen sonuçları kayda ekler. Her seviyede daha iyi olan sonuç kalır;
+     * böylece başka bilgisayarda kazanılan yıldızlar da görünür.
+     */
+    public void mergeBest(String gameId, int level, int stars) {
+        if (stars > getStars(gameId, level)) {
+            properties.setProperty(key(gameId, level), String.valueOf(stars));
+        }
+    }
+
+    /** {@link #mergeBest} ile yapılan değişiklikleri dosyaya yazar. */
+    public void saveNow() {
+        save();
     }
 
     private static Path defaultFile() {
