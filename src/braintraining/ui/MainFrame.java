@@ -18,7 +18,7 @@ import java.awt.*;
  */
 public class MainFrame extends JFrame implements MenuPanel.Listener {
 
-    private static final Dimension WINDOW_SIZE = new Dimension(600, 680);
+    private static final Dimension WINDOW_SIZE = new Dimension(620, 700);
     private static final Dimension MIN_WINDOW_SIZE = new Dimension(540, 600);
 
     private final BrainGame[] games;

@@ -54,6 +54,7 @@ public class ComingSoonGame extends JPanel implements BrainGame {
     @Override public Color getAccentColor() { return accentColor; }
     @Override public JComponent getView() { return this; }
     @Override public String getInstructions(int level) { return "Bu oyun henüz yapım aşamasında."; }
+    @Override public boolean isAvailable() { return false; }
     @Override public void start(int level) { }
 
     /** Aynı sınıftan birden fazla geçici oyun olduğu için kayıtta başlığı kullanır. */

@@ -5,18 +5,18 @@ import braintraining.core.ProgressStore;
 import braintraining.core.Stars;
 
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.geom.RoundRectangle2D;
 import java.util.function.IntConsumer;
 
 /**
- * Bir oyunun seviye haritası: her seviye bir kutucuk.
- * Açık seviyelerde kazanılan yıldızlar, kilitli seviyelerde kilit gösterilir.
- * Sıradaki oynanacak seviye oyunun rengiyle çerçevelenir.
+ * Bir oyunun seviye haritası: her seviye numaralı bir kare.
+ * Geçilen seviyeler koyu renklidir ve kazanılan yıldızları gösterir; sıradaki
+ * oynanacak seviye oyunun rengiyle çerçevelenir; kilitli seviyeler soluktur.
  */
 public class LevelSelectPanel extends JPanel {
 
@@ -41,20 +41,7 @@ public class LevelSelectPanel extends JPanel {
     }
 
     private JComponent createToolbar(BrainGame game, Runnable onBack) {
-        JButton backButton = new JButton("← Menü");
-        backButton.setFocusable(false);
-        backButton.addActionListener(e -> onBack.run());
-
-        JLabel header = new JLabel(game.getTitle() + " · Seviye seç");
-        header.setFont(Theme.font(Font.BOLD, 15));
-        header.setForeground(Theme.TEXT);
-
-        JPanel toolbar = new JPanel(new BorderLayout());
-        toolbar.setBackground(Theme.TOOLBAR);
-        toolbar.setBorder(new EmptyBorder(8, 10, 8, 16));
-        toolbar.add(backButton, BorderLayout.WEST);
-        toolbar.add(header, BorderLayout.EAST);
-        return toolbar;
+        return new Toolbar("← Menü", game.getTitle() + " · Seviye seç", onBack);
     }
 
     private JComponent createContent(BrainGame game, ProgressStore store, IntConsumer onPlayLevel) {
@@ -66,20 +53,24 @@ public class LevelSelectPanel extends JPanel {
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
         box.setOpaque(false);
 
-        box.add(centered(label(game.getTitle(), Font.BOLD, 26, Theme.TEXT)));
-        box.add(Box.createVerticalStrut(4));
-        box.add(centered(label(game.getSkill(), Font.PLAIN, 15, Theme.TEXT_MUTED)));
-        box.add(Box.createVerticalStrut(10));
+        JLabel skill = new JLabel(Theme.caps(game.getSkill()));
+        skill.setFont(Theme.capsFont(12));
+        skill.setForeground(game.getAccentColor());
+        box.add(centered(skill));
+        box.add(Box.createVerticalStrut(6));
+        box.add(centered(label(game.getTitle(), Font.BOLD, 30, Theme.TEXT)));
+        box.add(Box.createVerticalStrut(8));
 
         int totalStars = store.getTotalStars(id, levelCount);
-        JLabel starTotal = label(totalStars + " / " + levelCount * Stars.MAX + " yıldız", Font.BOLD, 15, Theme.TEXT);
-        starTotal.setIcon(new StarIcon(18, true));
+        JLabel starTotal = label(totalStars + " / " + levelCount * Stars.MAX + " yıldız", Font.PLAIN, 14,
+                Theme.TEXT_MUTED);
+        starTotal.setIcon(new StarIcon(14, true));
         starTotal.setIconTextGap(6);
         box.add(centered(starTotal));
-        box.add(Box.createVerticalStrut(20));
+        box.add(Box.createVerticalStrut(24));
 
         int rows = (levelCount + COLUMNS - 1) / COLUMNS;
-        JPanel grid = new JPanel(new GridLayout(rows, COLUMNS, 10, 10));
+        JPanel grid = new JPanel(new GridLayout(rows, COLUMNS, 12, 12));
         grid.setOpaque(false);
         for (int level = 1; level <= levelCount; level++) {
             final int selected = level;
@@ -93,7 +84,7 @@ public class LevelSelectPanel extends JPanel {
         }
         grid.setMaximumSize(grid.getPreferredSize());
         box.add(centered(grid));
-        box.add(Box.createVerticalStrut(18));
+        box.add(Box.createVerticalStrut(22));
 
         box.add(centered(label("Bir seviyeyi geçince sonraki açılır. Hedefi aştıkça daha çok yıldız kazanırsın.",
                 Font.PLAIN, 13, Theme.TEXT_MUTED)));
@@ -121,7 +112,7 @@ public class LevelSelectPanel extends JPanel {
     /** Tek bir seviye kutucuğu: numara ve yıldızlar ya da kilit. */
     private static class LevelTile extends JComponent {
 
-        private static final Dimension SIZE = new Dimension(84, 92);
+        private static final Dimension SIZE = new Dimension(76, 76);
         private static final int ARC = 16;
 
         private final int level;
@@ -175,46 +166,49 @@ public class LevelSelectPanel extends JPanel {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-            int w = getWidth() - 4;
-            int h = getHeight() - 4;
-            g2.setColor(unlocked ? Theme.SURFACE : Theme.LOCKED);
-            g2.fillRoundRect(2, 2, w, h, ARC, ARC);
+            // Fare üstündeyken kare 2 piksel yukarı kalkar.
+            int lift = hovered && unlocked ? 2 : 0;
+            RoundRectangle2D shape = new RoundRectangle2D.Double(1.5, 3.5 - lift, getWidth() - 3,
+                    getHeight() - 5, ARC, ARC);
+            boolean passed = stars > 0;
 
-            if (next || (hovered && unlocked)) {
+            if (passed) {
+                g2.setColor(hovered ? Theme.INK_HOVER : Theme.TEXT);
+                g2.fill(shape);
+            } else if (next) {
+                g2.setColor(Theme.SURFACE);
+                g2.fill(shape);
                 g2.setColor(accent);
-                g2.setStroke(new BasicStroke(next ? 3f : 2f));
+                g2.setStroke(new BasicStroke(2.5f));
+                g2.draw(shape);
             } else {
-                g2.setColor(Theme.BORDER);
-                g2.setStroke(new BasicStroke(1f));
+                g2.setColor(unlocked ? Theme.SURFACE : Theme.LOCKED);
+                g2.fill(shape);
+                g2.setColor(unlocked && hovered ? Theme.TEXT_SUBTLE : Theme.BORDER);
+                g2.draw(shape);
             }
-            g2.drawRoundRect(2, 2, w, h, ARC, ARC);
 
+            int cx = getWidth() / 2;
+            int top = 3 - lift;
+            Color numberColor = passed ? Color.WHITE : next ? accent : unlocked ? Theme.TEXT : Theme.TEXT_SUBTLE;
+            g2.setFont(Theme.font(Font.BOLD, 24));
+            g2.setColor(numberColor);
             if (unlocked) {
-                paintUnlocked(g2);
+                drawCentered(g2, String.valueOf(level), cx, top + 38);
+                StarIcon.paintRow(g2, cx, top + 54, 11, stars, Stars.MAX, 3);
             } else {
-                paintLocked(g2);
+                drawCentered(g2, String.valueOf(level), cx, top + 44);
+                paintLock(g2, cx, top + 52);
             }
             g2.dispose();
         }
 
-        private void paintUnlocked(Graphics2D g) {
-            g.setFont(Theme.font(Font.BOLD, 28));
-            g.setColor(Theme.TEXT);
-            drawCentered(g, String.valueOf(level), getWidth() / 2, 48);
-            StarIcon.paintRow(g, getWidth() / 2, 70, 15, stars, Stars.MAX, 3);
-        }
-
-        private void paintLocked(Graphics2D g) {
-            int cx = getWidth() / 2;
-            int top = 26;
-
-            g.setColor(Theme.TEXT_MUTED);
-            g.setStroke(new BasicStroke(3f));
-            g.drawArc(cx - 9, top, 18, 20, 0, 180);           // kilidin halkası
-            g.fillRoundRect(cx - 13, top + 10, 26, 20, 6, 6); // kilidin gövdesi
-
-            g.setFont(Theme.font(Font.BOLD, 14));
-            drawCentered(g, String.valueOf(level), cx, top + 50);
+        /** Kilitli seviyelerin altındaki küçük kilit. */
+        private static void paintLock(Graphics2D g, int cx, int top) {
+            g.setColor(Theme.TEXT_SUBTLE);
+            g.setStroke(new BasicStroke(1.6f));
+            g.drawArc(cx - 4, top, 8, 9, 0, 180);
+            g.fillRoundRect(cx - 6, top + 4, 12, 9, 3, 3);
         }
 
         private static void drawCentered(Graphics2D g, String text, int cx, int baseline) {

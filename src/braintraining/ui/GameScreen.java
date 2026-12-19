@@ -151,20 +151,7 @@ public class GameScreen extends JPanel {
     // ------------------------------------------------------------------ kartlar
 
     private JComponent createToolbar(String backLabel, String headerText) {
-        JButton backButton = new JButton(backLabel);
-        backButton.setFocusable(false);
-        backButton.addActionListener(e -> requestExit());
-
-        JLabel header = new JLabel(headerText);
-        header.setFont(Theme.font(Font.BOLD, 15));
-        header.setForeground(Theme.TEXT);
-
-        JPanel toolbar = new JPanel(new BorderLayout());
-        toolbar.setBackground(Theme.TOOLBAR);
-        toolbar.setBorder(new EmptyBorder(8, 10, 8, 16));
-        toolbar.add(backButton, BorderLayout.WEST);
-        toolbar.add(header, BorderLayout.EAST);
-        return toolbar;
+        return new Toolbar(backLabel, headerText, this::requestExit);
     }
 
     private JComponent createIntroCard(String previousResult) {
@@ -175,18 +162,18 @@ public class GameScreen extends JPanel {
             box.add(Box.createVerticalStrut(16));
         }
 
-        box.add(centered(accentBar()));
-        box.add(Box.createVerticalStrut(14));
-        box.add(centered(label(game.getTitle(), Font.BOLD, 26, Theme.TEXT)));
-        box.add(Box.createVerticalStrut(4));
-        box.add(centered(label(game.getSkill() + " · Seviye " + level, Font.PLAIN, 15, Theme.TEXT_MUTED)));
+        box.add(centered(caps(game.getSkill() + " · Seviye " + level, game.getAccentColor())));
+        box.add(Box.createVerticalStrut(6));
+        box.add(centered(label(game.getTitle(), Font.BOLD, 28, Theme.TEXT)));
 
         String goal = game.getLevelGoal(level);
         if (!goal.isEmpty()) {
             box.add(Box.createVerticalStrut(10));
-            box.add(centered(label(goal, Font.BOLD, 16, game.getAccentColor())));
+            box.add(centered(label(goal, Font.BOLD, 15, game.getAccentColor())));
         }
-        box.add(Box.createVerticalStrut(18));
+        box.add(Box.createVerticalStrut(14));
+        box.add(centered(divider()));
+        box.add(Box.createVerticalStrut(16));
 
         String instructions = game.getInstructions(level);
         if (!instructions.isEmpty()) {
@@ -195,8 +182,8 @@ public class GameScreen extends JPanel {
         }
 
         box.add(centered(button("Başla", true, this::startCountdown)));
-        box.add(Box.createVerticalStrut(8));
-        box.add(centered(label("ya da Enter'a bas", Font.PLAIN, 12, Theme.TEXT_MUTED)));
+        box.add(Box.createVerticalStrut(10));
+        box.add(centered(label("ya da Enter'a bas", Font.PLAIN, 12, Theme.TEXT_SUBTLE)));
         return wrap(box);
     }
 
@@ -206,10 +193,13 @@ public class GameScreen extends JPanel {
         String headline = result.passed()
                 ? "Seviye " + result.level() + " geçildi!"
                 : "Seviye " + result.level() + " geçilemedi";
-        box.add(centered(label(headline, Font.BOLD, 26, result.passed() ? Theme.SUCCESS : Theme.ERROR)));
-        box.add(Box.createVerticalStrut(14));
+        box.add(centered(caps(game.getTitle() + " · " + (result.passed() ? "Tebrikler" : "Bir daha dene"),
+                result.passed() ? Theme.SUCCESS : Theme.ERROR)));
+        box.add(Box.createVerticalStrut(6));
+        box.add(centered(label(headline, Font.BOLD, 28, Theme.TEXT)));
+        box.add(Box.createVerticalStrut(16));
         box.add(centered(new StarsView(result.stars())));
-        box.add(Box.createVerticalStrut(14));
+        box.add(Box.createVerticalStrut(16));
 
         box.add(centered(label("Puanın: " + result.scoreText(), Font.BOLD, 17, Theme.TEXT)));
         if (!result.goalText().isEmpty()) {
@@ -240,27 +230,25 @@ public class GameScreen extends JPanel {
         box.add(centered(buttons));
         box.add(Box.createVerticalStrut(8));
         box.add(centered(label(onNext != null ? "Enter: sonraki seviye" : "Enter: tekrar dene",
-                Font.PLAIN, 12, Theme.TEXT_MUTED)));
+                Font.PLAIN, 12, Theme.TEXT_SUBTLE)));
         return wrap(box);
     }
 
     // ------------------------------------------------------------------ yardımcılar
 
-    private JComponent accentBar() {
-        JPanel bar = new JPanel();
-        bar.setBackground(game.getAccentColor());
-        bar.setMaximumSize(new Dimension(60, 5));
-        bar.setPreferredSize(new Dimension(60, 5));
-        return bar;
+    /** Kartın içindeki ince yatay çizgi. */
+    private static JComponent divider() {
+        JPanel line = new JPanel();
+        line.setBackground(Theme.BORDER);
+        line.setPreferredSize(new Dimension(320, 1));
+        line.setMaximumSize(new Dimension(320, 1));
+        return line;
     }
 
     private static JPanel cardBox() {
-        JPanel box = new JPanel();
+        JPanel box = new RoundedPanel(null);
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        box.setBackground(Theme.SURFACE);
-        box.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.BORDER, 1, true),
-                new EmptyBorder(24, 32, 24, 32)));
+        box.setBorder(new EmptyBorder(28, 36, 26, 36));
         return box;
     }
 
@@ -273,9 +261,12 @@ public class GameScreen extends JPanel {
 
     private static JButton button(String text, boolean primary, Runnable action) {
         JButton button = new JButton(text);
-        button.setFont(Theme.font(primary ? Font.BOLD : Font.PLAIN, 15));
+        if (primary) {
+            ModernButtonUI.primary(button);
+        }
+        button.setFont(Theme.mediumFont(14));
         button.setFocusable(false);
-        button.setPreferredSize(new Dimension(Math.max(130, text.length() * 10 + 30), 42));
+        button.setPreferredSize(new Dimension(Math.max(120, text.length() * 9 + 40), 42));
         button.setMaximumSize(button.getPreferredSize());
         button.addActionListener(e -> action.run());
         return button;
@@ -296,6 +287,14 @@ public class GameScreen extends JPanel {
     private static JLabel label(String text, int style, int size, Color color) {
         JLabel label = new JLabel(text);
         label.setFont(Theme.font(style, size));
+        label.setForeground(color);
+        return label;
+    }
+
+    /** Harf aralığı açık, büyük harfli küçük etiket. */
+    private static JLabel caps(String text, Color color) {
+        JLabel label = new JLabel(Theme.caps(text));
+        label.setFont(Theme.capsFont(12));
         label.setForeground(color);
         return label;
     }
