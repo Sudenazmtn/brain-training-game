@@ -182,7 +182,11 @@ src/braintraining/
 │   ├── LevelSelectPanel.java  level map (stars and locks)
 │   ├── GameScreen.java        intro card, countdown, game, result card
 │   ├── StarIcon.java          draws stars
-│   └── Theme.java             shared colors and fonts
+│   ├── Toolbar.java           top bar with the back button
+│   ├── RoundedPanel.java      white card with rounded corners
+│   ├── ModernButtonUI.java    look of every button (rounded, flat)
+│   ├── Theme.java             shared colors and fonts
+│   └── fonts/                 Manrope and Inter (SIL Open Font License)
 └── games/
     ├── ComingSoonGame.java    placeholder for games still in progress
     ├── colorsequence/
