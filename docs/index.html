@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Beyin Antrenmanı</title>
   <meta name="description" content="Hafıza, dikkat, odak, mantık, planlama, uzamsal düşünme ve yön bulma için 7 oyunluk beyin antrenmanı. Java Swing ile yazıldı, tarayıcıda çalışır.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Manrope:wght@700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f4f1ea;
+      --bg: #fafaf7;
       --surface: #ffffff;
-      --text: #222220;
-      --muted: #6e6c66;
-      --border: #cdcac2;
+      --text: #18181b;
+      --muted: #71717a;
+      --border: #e4e4e0;
       --memory: #a32d2d;
       --attention: #185fa5;
       --focus: #3b6d11;
@@ -25,20 +28,29 @@
       margin: 0;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       line-height: 1.5;
     }
     main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 48px; }
+    h1, h2, .skill b { font-family: Manrope, Inter, system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
     header h1 { margin: 0; font-size: 34px; }
     header p { margin: 4px 0 0; color: var(--muted); }
     .skills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .skill {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-left: 5px solid var(--c);
-      border-radius: 8px;
-      padding: 6px 12px;
+      border-radius: 999px;
+      padding: 5px 14px 5px 12px;
       font-size: 14px;
+    }
+    .skill::before {
+      content: "";
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--c);
+      margin-right: 8px;
+      vertical-align: 1px;
     }
     .skill b { margin-right: 4px; }
 
@@ -55,6 +67,47 @@
     }
     #status { margin-top: 10px; font-size: 14px; color: var(--muted); min-height: 21px; }
     #status.error { color: var(--memory); }
+
+    /* Yükleme ekranı: CheerpJ'nin kendi ekranının üstünü örter, oyun penceresi gelince kaybolur. */
+    .game-wrap { position: relative; }
+    #loader {
+      position: absolute;
+      top: 0; left: 0;
+      width: 640px; height: 720px; max-width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 18px;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+      transition: opacity .5s ease;
+    }
+    #loader.hidden { opacity: 0; pointer-events: none; }
+    #loader h2 { margin: 0; font-size: 28px; }
+    #loader p { margin: 0; color: var(--muted); font-size: 15px; }
+    .dots { display: flex; gap: 10px; }
+    .dots span {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--c);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: .1s; }
+    .dots span:nth-child(3) { animation-delay: .2s; }
+    .dots span:nth-child(4) { animation-delay: .3s; }
+    .dots span:nth-child(5) { animation-delay: .4s; }
+    .dots span:nth-child(6) { animation-delay: .5s; }
+    .dots span:nth-child(7) { animation-delay: .6s; }
+    @keyframes pulse {
+      0%, 100% { transform: scale(.6); opacity: .45; }
+      50% { transform: scale(1); opacity: 1; }
+    }
+    .bar { width: 260px; max-width: 80%; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .bar div { height: 100%; width: 0; background: var(--planning); border-radius: 4px; transition: width .4s ease; }
+    #loader .tip { font-size: 14px; max-width: 360px; }
+    #loader.error .dots { display: none; }
+    #loader.error p { color: var(--memory); }
 
     aside { flex: 1 1 280px; min-width: 260px; }
     aside section {
@@ -110,6 +163,21 @@
   <div class="layout">
     <div class="game-wrap">
       <div id="game"></div>
+      <div id="loader" role="status" aria-live="polite">
+        <h2>Beyin Antrenmanı</h2>
+        <div class="dots" aria-hidden="true">
+          <span style="--c: var(--memory)"></span>
+          <span style="--c: var(--attention)"></span>
+          <span style="--c: var(--focus)"></span>
+          <span style="--c: var(--logic)"></span>
+          <span style="--c: var(--planning)"></span>
+          <span style="--c: var(--spatial)"></span>
+          <span style="--c: var(--navigation)"></span>
+        </div>
+        <div class="bar" aria-hidden="true"><div id="loader-bar"></div></div>
+        <p id="loader-text">Oyun hazırlanıyor…</p>
+        <p class="tip" id="loader-tip"></p>
+      </div>
       <div id="status">Oyun yükleniyor… İlk açılış 10-30 saniye sürebilir.</div>
     </div>
 
@@ -158,28 +226,82 @@
 
 <script type="module">
   const status = document.getElementById("status");
+  const game = document.getElementById("game");
+  const loader = document.getElementById("loader");
+  const loaderBar = document.getElementById("loader-bar");
+  const loaderText = document.getElementById("loader-text");
+  const loaderTip = document.getElementById("loader-tip");
 
-  // Sayfanın bulunduğu klasör: GitHub Pages'te "/brain-training-game/", yerelde "/".
+  // Beklerken dönüşümlü gösterilen ipuçları.
+  const tips = [
+    "İpucu: Renk Sırası'nda her karenin kendi notası var, sesini aç.",
+    "İpucu: Hedefi aştıkça daha çok yıldız kazanırsın (en fazla 3).",
+    "İpucu: Kısayollar çalışmazsa oyun alanına bir kez tıkla.",
+    "İlk açılış biraz sürer; sonraki açılışlar çok daha hızlıdır."
+  ];
+  let tipIndex = 0;
+  loaderTip.textContent = tips[0];
+  const tipTimer = setInterval(() => {
+    tipIndex = (tipIndex + 1) % tips.length;
+    loaderTip.textContent = tips[tipIndex];
+  }, 4000);
+
+  // Çubuk gerçek yüzdeyi bilemez; adım adım ilerler ve oyun gelene kadar %90'da bekler.
+  let progress = 0;
+  const setProgress = (value) => {
+    progress = Math.max(progress, value);
+    loaderBar.style.width = progress + "%";
+  };
+  const creepTimer = setInterval(() => setProgress(progress + (90 - progress) * 0.04), 300);
+
+  function hideLoader() {
+    clearInterval(tipTimer);
+    clearInterval(creepTimer);
+    setProgress(100);
+    setTimeout(() => loader.classList.add("hidden"), 250);
+    setTimeout(() => loader.remove(), 900);
+  }
+
+  // CheerpJ, Java penceresini açınca #game içine ".cjWindow" sınıflı bir eleman ekler.
+  // O eleman göründüğü an oyun hazırdır.
+  const watcher = new MutationObserver(() => {
+    if (game.querySelector(".cjWindow")) {
+      watcher.disconnect();
+      loaderText.textContent = "Hazır!";
+      status.textContent = "Hazır! Kısayollar çalışmazsa oyun alanına bir kez tıkla.";
+      hideLoader();
+    }
+  });
+  watcher.observe(game, { childList: true, subtree: true });
+
+  // Sayfanın bulunduğu klasör: GitHub Pages'te "/brain-training-game/", Netlify'da ve yerelde "/".
   // CheerpJ'de /app/ sitenin köküne karşılık gelir.
   const folder = location.pathname.replace(/[^/]*$/, "");
   const jarPath = "/app" + folder + "brain-training-game.jar";
 
   try {
+    loaderText.textContent = "Java ortamı yükleniyor…";
+    setProgress(10);
     await cheerpjInit({
       version: 17,
       // İlerleme kaydı tarayıcının kalıcı klasörüne (/files/) yazılsın.
       javaProperties: ["braintraining.progressFile=/files/brain-training/progress.properties"]
     });
-    cheerpjCreateDisplay(-1, -1, document.getElementById("game"));
+    setProgress(45);
+    loaderText.textContent = "Oyun açılıyor…";
+    cheerpjCreateDisplay(-1, -1, game);
     status.textContent = "Oyun açılıyor…";
-    setTimeout(() => {
-      status.textContent = "Hazır! Kısayollar çalışmazsa oyun alanına bir kez tıkla.";
-    }, 6000);
     await cheerpjRunJar(jarPath);
     status.textContent = "Oyun kapandı. Yeniden oynamak için sayfayı yenile.";
   } catch (error) {
     console.error(error);
-    status.textContent = "Oyun yüklenemedi. Sayfayı yenilemeyi dene; olmazsa başka bir tarayıcı kullan.";
+    watcher.disconnect();
+    clearInterval(tipTimer);
+    clearInterval(creepTimer);
+    loader.classList.add("error");
+    loaderText.textContent = "Oyun yüklenemedi. Sayfayı yenilemeyi dene; olmazsa başka bir tarayıcı kullan.";
+    loaderTip.textContent = "";
+    status.textContent = "Oyun yüklenemedi.";
     status.classList.add("error");
   }
 </script>
