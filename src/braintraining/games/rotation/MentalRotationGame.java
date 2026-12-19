@@ -15,7 +15,7 @@ import java.awt.geom.Rectangle2D;
 import java.util.Random;
 
 /**
- * Zihinden Döndürme (Uzamsal düşünme)
+ * Şekil Döndürme (Uzamsal düşünme)
  *
  * İki modu var:
  * <ul>
@@ -119,7 +119,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ BrainGame
 
-    @Override public String getTitle() { return "Zihinden Döndürme"; }
+    @Override public String getTitle() { return "Şekil Döndürme"; }
     @Override public String getSkill() { return "Uzamsal düşünme"; }
     @Override public Color getAccentColor() { return Theme.ACCENT_SPATIAL; }
     @Override public JComponent getView() { return this; }

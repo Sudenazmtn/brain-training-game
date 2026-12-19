@@ -1,7 +1,7 @@
 package braintraining.games.maze;
 
 /**
- * Labirent Hafızası'nın seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
+ * Gizli Labirent'in seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
  * ya da seviye eklemek için yalnızca aşağıdaki tablo düzenlenir.
  *
  * @param size        labirentin kenar uzunluğu (hücre)

@@ -1,7 +1,7 @@
 package braintraining.games.colorword;
 
 /**
- * Renk mi Kelime mi?'nin seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
+ * Renk Tuzağı'nın seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
  * ya da seviye eklemek için yalnızca aşağıdaki tablo düzenlenir.
  *
  * @param challenges       bu seviyede oynanan tür(ler); birden fazlaysa her turda biri rastgele seçilir

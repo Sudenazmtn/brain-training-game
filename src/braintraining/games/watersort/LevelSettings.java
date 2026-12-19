@@ -1,7 +1,7 @@
 package braintraining.games.watersort;
 
 /**
- * Su Sıralama oyununun seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
+ * Şişe Bulmacası oyununun seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
  * ya da seviye eklemek için yalnızca aşağıdaki tablo düzenlenir.
  *
  * @param colors       renk (dolu şişe) sayısı
