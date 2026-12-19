@@ -2,6 +2,8 @@ package braintraining;
 
 import braintraining.core.BrainGame;
 import braintraining.core.ProgressStore;
+import braintraining.data.Account;
+import braintraining.data.CloudApi;
 import braintraining.games.ComingSoonGame;
 import braintraining.games.colorsequence.ColorSequenceGame;
 import braintraining.games.colorword.ColorWordGame;
@@ -36,7 +38,9 @@ public final class Main {
                 new MentalRotationGame(),
                 new MazeMemoryGame()
             };
-            new MainFrame(games, new ProgressStore()).setVisible(true);
+            ProgressStore progress = new ProgressStore();
+            Account account = new Account(new CloudApi(), ProgressStore.dataFolder().resolve("session.properties"));
+            new MainFrame(games, progress, account).setVisible(true);
         });
     }
 }

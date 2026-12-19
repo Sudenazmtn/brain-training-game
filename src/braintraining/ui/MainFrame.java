@@ -2,19 +2,27 @@ package braintraining.ui;
 
 import braintraining.core.BrainGame;
 import braintraining.core.ProgressStore;
+import braintraining.data.Account;
+import braintraining.data.Records.LevelStars;
+import braintraining.data.Records.Player;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 
 /**
  * Ana pencere. Ekranlar arasındaki geçişleri yönetir:
  *
  * <pre>
+ *   Profil (giriş / yeni profil / misafir) → Menü
  *   Menü → Seviye haritası → Oyun (kural kartı, geri sayım, oyun, sonuç kartı)
  *   Menü → Günlük antrenman (her oyun, açılmış en yüksek seviyesinde, art arda)
+ *   Menü → İstatistikler, Menü → Sıralama
  * </pre>
  *
- * Her oyunun sonucu {@link ProgressStore}'a kaydedilir.
+ * Her oyunun sonucu {@link ProgressStore}'a (bu bilgisayar) ve oyuncu giriş yaptıysa
+ * {@link Account} üzerinden online veritabanına kaydedilir. Her oyuncunun bu
+ * bilgisayarda ayrı bir kayıt dosyası vardır.
  */
 public class MainFrame extends JFrame implements MenuPanel.Listener {
 
@@ -23,6 +31,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
 
     private final BrainGame[] games;
     private final ProgressStore progress;
+    private final Account account;
     private final MenuPanel menuPanel;
 
     private GameScreen currentScreen;
@@ -33,10 +42,11 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     private int dailyIndex;
     private final String[] dailyResults;
 
-    public MainFrame(BrainGame[] games, ProgressStore progress) {
+    public MainFrame(BrainGame[] games, ProgressStore progress, Account account) {
         super("Beyin Antrenmanı");
         this.games = games;
         this.progress = progress;
+        this.account = account;
         this.dailyResults = new String[games.length];
         this.menuPanel = new MenuPanel(games, progress, this);
 
@@ -44,7 +54,13 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
             game.setOnFinish(() -> handleGameFinished(game));
         }
 
-        setContentPane(menuPanel);
+        // Daha önce giriş yapıldıysa doğrudan menü, yapılmadıysa profil ekranı açılır.
+        Player saved = account.restoreSession();
+        if (saved != null) {
+            startPlaying(saved);
+        } else {
+            showProfile();
+        }
         setSize(WINDOW_SIZE);
         setMinimumSize(MIN_WINDOW_SIZE);
         setLocationRelativeTo(null);
@@ -64,6 +80,91 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         dailyMode = true;
         dailyIndex = 0;
         openGame(0, highestLevel(0), null);
+    }
+
+    @Override
+    public void onShowStats() {
+        showScreen(new StatsPanel(games, account, this::showMenu));
+    }
+
+    @Override
+    public void onShowLeaderboard() {
+        showScreen(new LeaderboardPanel(games, account, this::showMenu));
+    }
+
+    @Override
+    public void onSwitchPlayer() {
+        if (!account.isGuest()) {
+            int answer = JOptionPane.showOptionDialog(this, "Çıkış yapmak istiyor musun?", "Çıkış",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE, null,
+                    new String[] {"Çıkış yap", "Vazgeç"}, "Vazgeç");
+            if (answer != 0) {
+                return;
+            }
+            Background.run(() -> {
+                account.logout();
+                return null;
+            }, done -> { }, error -> { });
+        }
+        showProfile();
+    }
+
+    // ------------------------------------------------------------------ oyuncu
+
+    private void showProfile() {
+        showScreen(new ProfilePanel(account, this::startPlaying, this::startAsGuest));
+    }
+
+    /** Giriş yapan oyuncunun kaydına geçer ve veritabanındaki yıldızlarını bu bilgisayara getirir. */
+    private void startPlaying(Player player) {
+        progress.switchTo(ProgressStore.playerFile(player.id()));
+        menuPanel.setPlayer(player.name(), Widgets.parseColor(player.color()), false);
+        showMenu();
+        Background.run(account::progress, this::mergeCloudProgress, this::handleCloudError);
+    }
+
+    private void startAsGuest() {
+        progress.switchTo(ProgressStore.guestFile());
+        menuPanel.setPlayer("Misafir", Theme.TEXT_SUBTLE, true);
+        showMenu();
+    }
+
+    private void mergeCloudProgress(List<LevelStars> cloud) {
+        for (LevelStars row : cloud) {
+            progress.mergeBest(row.gameId(), row.level(), row.stars());
+        }
+        progress.saveNow();
+        menuPanel.refresh();
+    }
+
+    /** Sonucu veritabanına arka planda yazar; internet yoksa sonuç bu bilgisayarda yine de kayıtlıdır. */
+    private void sendResult(BrainGame game, int level, int stars, long durationMs) {
+        if (account.isGuest() || !game.isAvailable()) {
+            return;   // misafirin ve yapım aşamasındaki oyunların sonucu gönderilmez
+        }
+        String id = game.getId();
+        int score = game.getScore();
+        String scoreText = game.getScoreText();
+        Background.run(() -> {
+            account.recordPlay(id, level, score, scoreText, stars, durationMs);
+            return null;
+        }, done -> { }, this::handleCloudError);
+    }
+
+    /**
+     * İnternet yoksa sessizce bu bilgisayardaki kayıtla devam edilir. Oturum geçersizse
+     * (örneğin profil silindiyse) oyuncu çıkış yapmış sayılır ve giriş ekranı açılır.
+     */
+    private void handleCloudError(String error) {
+        System.err.println("Veritabanı: " + error);
+        if (error.startsWith("Oturum") && !account.isGuest()) {
+            Background.run(() -> {
+                account.logout();
+                return null;
+            }, done -> { }, ignored -> { });
+            JOptionPane.showMessageDialog(this, error, "Oturum", JOptionPane.INFORMATION_MESSAGE);
+            showProfile();
+        }
     }
 
     // ------------------------------------------------------------------ ekran geçişleri
@@ -125,6 +226,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
 
         if (currentScreen != null) {
             currentScreen.markFinished();
+            sendResult(game, level, stars, currentScreen.playDurationMs());
         }
 
         if (dailyMode) {

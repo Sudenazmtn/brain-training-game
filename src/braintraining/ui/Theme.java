@@ -106,6 +106,7 @@ public final class Theme {
     public static void install() {
         UIManager.put("ButtonUI", ModernButtonUI.class.getName());
         UIManager.put("ToggleButtonUI", ModernButtonUI.class.getName());
+        UIManager.put("ScrollBarUI", ModernScrollBarUI.class.getName());
 
         FontUIResource regular = new FontUIResource(font(Font.PLAIN, 14));
         FontUIResource button = new FontUIResource(mediumFont(14));

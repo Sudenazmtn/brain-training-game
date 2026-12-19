@@ -28,6 +28,13 @@ public class MenuPanel extends JPanel {
         void onOpenGame(int gameIndex);
 
         void onDailyTraining();
+
+        void onShowStats();
+
+        void onShowLeaderboard();
+
+        /** Misafirse giriş ekranını, giriş yapmışsa çıkışı ister. */
+        void onSwitchPlayer();
     }
 
     private final BrainGame[] games;
@@ -35,6 +42,9 @@ public class MenuPanel extends JPanel {
     private final JLabel[] progressLabels;
     private final JLabel totalStars = new JLabel();
     private final JLabel maxStars = new JLabel();
+    private final Avatar avatar = new Avatar("", Theme.TEXT_SUBTLE, 30);
+    private final JLabel playerName = new JLabel();
+    private final JButton switchButton = new JButton();
 
     public MenuPanel(BrainGame[] games, ProgressStore progress, Listener listener) {
         super(new BorderLayout(0, 12));
@@ -45,7 +55,7 @@ public class MenuPanel extends JPanel {
         setBackground(Theme.BACKGROUND);
         setBorder(new EmptyBorder(22, 30, 22, 30));
 
-        add(createHeader(), BorderLayout.NORTH);
+        add(createHeader(listener), BorderLayout.NORTH);
         add(createGameList(listener), BorderLayout.CENTER);
         add(createDailyButton(listener), BorderLayout.SOUTH);
         refresh();
@@ -72,7 +82,14 @@ public class MenuPanel extends JPanel {
 
     // ------------------------------------------------------------------ yerleşim
 
-    private JComponent createHeader() {
+    /** Menünün üstünde kimin oynadığını gösterir. */
+    public void setPlayer(String name, Color color, boolean guest) {
+        avatar.set(guest ? "M" : name, guest ? Theme.TEXT_SUBTLE : color);
+        playerName.setText(guest ? "Misafir" : name);
+        switchButton.setText(guest ? "Giriş yap" : "Çıkış");
+    }
+
+    private JComponent createHeader(Listener listener) {
         JPanel titles = transparent(new GridLayout(2, 1, 0, 2));
         titles.add(caps("YZ 203 · Günlük zihin egzersizi", Theme.TEXT_MUTED));
         titles.add(label("Beyin Antrenmanı", Font.BOLD, 30, Theme.TEXT));
@@ -101,14 +118,52 @@ public class MenuPanel extends JPanel {
         top.add(titles, BorderLayout.CENTER);
         top.add(stars, BorderLayout.EAST);
 
-        JLabel subtitle = label("Her gün birkaç dakika: hafıza, dikkat, planlama ve daha fazlası.",
-                Font.PLAIN, 14, Theme.TEXT_MUTED);
-        subtitle.setBorder(new EmptyBorder(10, 0, 0, 0));
-
         JPanel header = transparent(new BorderLayout());
         header.add(top, BorderLayout.NORTH);
-        header.add(subtitle, BorderLayout.SOUTH);
+        header.add(createPlayerBar(listener), BorderLayout.SOUTH);
         return header;
+    }
+
+    /** Başlığın altındaki satır: oyuncu, giriş/çıkış, istatistikler ve sıralama. */
+    private JComponent createPlayerBar(Listener listener) {
+        playerName.setFont(Theme.font(Font.BOLD, 14));
+        playerName.setForeground(Theme.TEXT);
+
+        JButton stats = smallButton("İstatistikler", e -> listener.onShowStats());
+        JButton board = smallButton("Sıralama", e -> listener.onShowLeaderboard());
+        smallButton(switchButton, e -> listener.onSwitchPlayer());
+        switchButton.setForeground(Theme.TEXT_MUTED);
+
+        JPanel who = transparent(null);
+        who.setLayout(new BoxLayout(who, BoxLayout.X_AXIS));
+        who.add(avatar);
+        who.add(Box.createHorizontalStrut(10));
+        who.add(playerName);
+        who.add(Box.createHorizontalStrut(10));
+        who.add(switchButton);
+
+        JPanel actions = transparent(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.add(stats);
+        actions.add(board);
+
+        JPanel bar = transparent(new BorderLayout());
+        bar.setBorder(new EmptyBorder(12, 0, 4, 0));
+        bar.add(who, BorderLayout.WEST);
+        bar.add(actions, BorderLayout.EAST);
+        return bar;
+    }
+
+    private static JButton smallButton(String text, java.awt.event.ActionListener action) {
+        return smallButton(new JButton(text), action);
+    }
+
+    private static JButton smallButton(JButton button, java.awt.event.ActionListener action) {
+        button.setFont(Theme.mediumFont(12));
+        button.setFocusable(false);
+        button.setMargin(new Insets(0, 0, 0, 0));
+        button.setBorder(new EmptyBorder(6, 14, 6, 14));
+        button.addActionListener(action);
+        return button;
     }
 
     private JComponent createGameList(Listener listener) {

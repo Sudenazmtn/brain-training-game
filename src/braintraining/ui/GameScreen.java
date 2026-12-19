@@ -47,6 +47,8 @@ public class GameScreen extends JPanel {
     private int countdownValue;
     private boolean inProgress;          // geri sayım başladı ve oyun henüz bitmedi
     private Runnable resultPrimaryAction; // sonuç kartında Enter'ın yapacağı iş
+    private long playStartNanos;          // oyunun başladığı an (geri sayımdan sonra)
+    private long playEndNanos;            // oyunun bittiği an
 
     /**
      * @param backLabel      sol üstteki geri butonunun yazısı ("← Menü", "← Seviyeler")
@@ -78,6 +80,16 @@ public class GameScreen extends JPanel {
     /** Oyun kendiliğinden bittiğinde pencere bunu çağırır; artık çıkışta onay sorulmaz. */
     public void markFinished() {
         inProgress = false;
+        playEndNanos = System.nanoTime();
+    }
+
+    /** Oyunun ne kadar sürdüğü (geri sayım hariç), milisaniye. Veritabanına bu süre yazılır. */
+    public long playDurationMs() {
+        if (playStartNanos == 0) {
+            return 0;
+        }
+        long end = playEndNanos != 0 ? playEndNanos : System.nanoTime();
+        return (end - playStartNanos) / 1_000_000;
     }
 
     /**
@@ -120,6 +132,7 @@ public class GameScreen extends JPanel {
         }
         countdownTimer.stop();
         showCard(CARD_GAME);
+        playStartNanos = System.nanoTime();
         game.start(level);
         game.getView().requestFocusInWindow();
     }
