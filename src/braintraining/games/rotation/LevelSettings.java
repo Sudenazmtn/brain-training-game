@@ -3,7 +3,7 @@ package braintraining.games.rotation;
 import java.util.Random;
 
 /**
- * Zihinden Döndürme'nin seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
+ * Şekil Döndürme'nin seviye ayarları. Her satır bir seviye; dengeyi değiştirmek
  * ya da seviye eklemek için yalnızca aşağıdaki tablo düzenlenir.
  *
  * @param cells       şeklin kaç kareden oluştuğu (fazlası daha zor)

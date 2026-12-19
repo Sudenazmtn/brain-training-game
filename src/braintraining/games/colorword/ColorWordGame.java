@@ -13,7 +13,7 @@ import java.awt.event.KeyEvent;
 import java.util.Random;
 
 /**
- * Renk mi Kelime mi? (Dikkat)
+ * Renk Tuzağı (Dikkat)
  *
  * Her turda ekrandaki iki bilgi birbiriyle çelişir; oyuncu kurala göre doğru olana
  * odaklanır. 30 saniyede hedef sayıda doğru cevap verilir, en az %80 isabet gerekir.
@@ -101,7 +101,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ BrainGame
 
-    @Override public String getTitle() { return "Renk mi Kelime mi?"; }
+    @Override public String getTitle() { return "Renk Tuzağı"; }
     @Override public String getSkill() { return "Dikkat"; }
     @Override public Color getAccentColor() { return Theme.ACCENT_ATTENTION; }
     @Override public JComponent getView() { return this; }

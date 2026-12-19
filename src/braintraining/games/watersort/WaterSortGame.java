@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Su Sıralama (Planlama)
+ * Şişe Bulmacası (Planlama)
  *
  * Şişelerde karışık renkli sıvı katmanları vardır. Bir şişeye tıklayıp sonra başka bir
  * şişeye tıklayınca (ya da şişeyi sürükleyip diğerinin üstüne bırakınca) üstteki aynı
@@ -173,7 +173,7 @@ public class WaterSortGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ BrainGame
 
-    @Override public String getTitle() { return "Su Sıralama"; }
+    @Override public String getTitle() { return "Şişe Bulmacası"; }
     @Override public String getSkill() { return "Planlama"; }
     @Override public Color getAccentColor() { return Theme.ACCENT_PLANNING; }
     @Override public JComponent getView() { return this; }

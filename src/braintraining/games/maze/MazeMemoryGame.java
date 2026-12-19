@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Labirent Hafızası (Yön bulma)
+ * Gizli Labirent (Yön bulma)
  *
  * Her labirentte önce kısa bir süre duvarlar ve çıkışa giden yol gösterilir (ezberleme).
  * Sonra duvarlar kaybolur; oyuncu yolu hatırlayarak ok tuşlarıyla çıkışa yürür.
@@ -121,7 +121,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
 
     // ------------------------------------------------------------------ BrainGame
 
-    @Override public String getTitle() { return "Labirent Hafızası"; }
+    @Override public String getTitle() { return "Gizli Labirent"; }
     @Override public String getSkill() { return "Yön bulma"; }
     @Override public Color getAccentColor() { return Theme.ACCENT_NAVIGATION; }
     @Override public JComponent getView() { return this; }
