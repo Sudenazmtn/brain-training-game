@@ -122,6 +122,8 @@ At the end the game compares answer times for small (≤ 60°) and large (≥ 12
 
 Stars: no bumps = 3, one bump = 2, more = 1.
 
+**Hint (H):** if the player forgets the way, the walls come back for a few seconds and the way **from the current cell** to the exit (through the stars that are left) is drawn step by step. Walking is paused during the hint. Hints per level: 1 in levels 1–4, 2 in levels 5–10, 3 in levels 11–15. With a hint the level gives at most 2 stars.
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
 ## Controls
@@ -133,12 +135,12 @@ Level settings live in each game's `LevelSettings` class; changing the balance o
 | Arrow keys | Answer in Direction, Position and Size modes (Renk Tuzağı) |
 | U / Ctrl+Z | Undo a pour (Şişe Bulmacası) |
 | R | Restart the level (Şişe Bulmacası) |
-| H | Hint (Şişe Bulmacası) |
+| H | Hint (Şişe Bulmacası, Gizli Labirent) |
 | C | Symbols / color-blind mode (Şişe Bulmacası) |
 | M | Sound on/off (Renk Sırası, Şişe Bulmacası) |
 | ← / → | Same / Mirror (Şekil Döndürme) |
 | Arrow keys / W A S D | Walk (Gizli Labirent) |
-| Space | Done memorizing, start walking (Gizli Labirent) |
+| Space | Done memorizing, start walking / close the hint (Gizli Labirent) |
 | Esc | Go back (asks for confirmation during a game) |
 
 ## Player profiles and online database
