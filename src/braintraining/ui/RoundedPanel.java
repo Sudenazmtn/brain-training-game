@@ -1,11 +1,10 @@
 package braintraining.ui;
 
-import javax.swing.JPanel;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.LayoutManager;
-import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
+import javax.swing.JPanel;
 
 /**
  * Beyaz, yuvarlak köşeli, ince çerçeveli kart. Kural ve sonuç kartları bunu kullanır.
@@ -22,8 +21,7 @@ class RoundedPanel extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Graphics2D g2 = DrawUtils.prepare(g);
         RoundRectangle2D shape = new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1.5, getHeight() - 1.5,
                 ARC, ARC);
         g2.setColor(Theme.SURFACE);

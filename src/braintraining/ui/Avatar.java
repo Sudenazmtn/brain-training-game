@@ -1,14 +1,13 @@
 package braintraining.ui;
 
-import javax.swing.JComponent;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.Graphics;
 import java.util.Locale;
+import javax.swing.JComponent;
 
 /** Oyuncunun renginde, adının baş harfini gösteren yuvarlak. */
 class Avatar extends JComponent {
@@ -35,9 +34,7 @@ class Avatar extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        Graphics2D g2 = DrawUtils.prepare(g);
         int y = (getHeight() - size) / 2;
         g2.setColor(color);
         g2.fillOval(0, y, size, size);

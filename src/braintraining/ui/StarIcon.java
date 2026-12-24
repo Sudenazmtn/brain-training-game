@@ -1,14 +1,15 @@
 package braintraining.ui;
 
-import javax.swing.Icon;
 import java.awt.*;
 import java.awt.geom.Path2D;
+import javax.swing.Icon;
+import javax.swing.JLabel;
 
 /**
  * Yıldız çizimi. Yıldızlar yazı karakteri (★) yerine çizilir; böylece her
  * bilgisayarda, yazı tipinden bağımsız olarak aynı görünür.
  *
- * Tek bir yıldız {@link javax.swing.JLabel} ikonu olarak kullanılabilir;
+ * Tek bir yıldız {@link JLabel} ikonu olarak kullanılabilir;
  * {@link #paintRow} ise yan yana dolu/boş yıldız sırası çizer.
  */
 public class StarIcon implements Icon {
@@ -25,8 +26,7 @@ public class StarIcon implements Icon {
 
     @Override
     public void paintIcon(Component c, Graphics g, int x, int y) {
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Graphics2D g2 = DrawUtils.prepare(g);
         paintStar(g2, x + size / 2.0, y + size / 2.0, size / 2.0, filled);
         g2.dispose();
     }

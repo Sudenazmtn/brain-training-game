@@ -6,11 +6,7 @@ import braintraining.data.Account;
 import braintraining.data.Records.GameStat;
 import braintraining.data.Records.Play;
 import braintraining.data.Records.Player;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -19,6 +15,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
 import static braintraining.ui.Widgets.caps;
 import static braintraining.ui.Widgets.formatDuration;
@@ -53,7 +51,7 @@ public class StatsPanel extends JPanel {
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, BorderLayout.CENTER);
 
-        bindEscape(onBack);
+        SwingUtils.bindKey(this, KeyEvent.VK_ESCAPE, onBack);
 
         Player player = account.current();
         if (player == null) {
@@ -105,9 +103,7 @@ public class StatsPanel extends JPanel {
         content.add(left(sectionTitle("Oyunlar")));
         content.add(Box.createVerticalStrut(4));
         for (BrainGame game : games) {
-            if (game.isAvailable()) {
-                content.add(left(gameRow(game, byGame.get(game.getId()))));
-            }
+            content.add(left(gameRow(game, byGame.get(game.getId()))));
         }
         content.add(Box.createVerticalStrut(24));
 
@@ -217,18 +213,6 @@ public class StatsPanel extends JPanel {
         return component;
     }
 
-    private void bindEscape(Runnable onBack) {
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back");
-        getActionMap().put("back", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    onBack.run();
-                }
-            }
-        });
-    }
-
     // ------------------------------------------------------------------ küçük çizimler
 
     /** İnce, yuvarlak uçlu ilerleme çubuğu. */
@@ -244,8 +228,7 @@ public class StatsPanel extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             int h = 6;
             int y = (getHeight() - h) / 2;
             g2.setColor(Theme.LOCKED);
@@ -269,8 +252,7 @@ public class StatsPanel extends JPanel {
 
         @Override
         public void paintIcon(Component c, Graphics g, int x, int y) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             StarIcon.paintRow(g2, x + getIconWidth() / 2, y + getIconHeight() / 2, 11, stars, Stars.MAX, 2);
             g2.dispose();
         }

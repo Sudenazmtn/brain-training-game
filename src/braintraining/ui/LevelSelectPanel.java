@@ -1,17 +1,20 @@
 package braintraining.ui;
 
+import static braintraining.ui.DrawUtils.drawCentered;
+import static braintraining.ui.Widgets.caps;
+import static braintraining.ui.Widgets.centered;
+import static braintraining.ui.Widgets.label;
+
 import braintraining.core.BrainGame;
 import braintraining.core.ProgressStore;
 import braintraining.core.Stars;
-
-import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.util.function.IntConsumer;
+import javax.swing.*;
 
 /**
  * Bir oyunun seviye haritası: her seviye numaralı bir kare.
@@ -29,15 +32,7 @@ public class LevelSelectPanel extends JPanel {
         add(createToolbar(game, onBack), BorderLayout.NORTH);
         add(createContent(game, store, onPlayLevel), BorderLayout.CENTER);
 
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back");
-        getActionMap().put("back", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    onBack.run();
-                }
-            }
-        });
+        SwingUtils.bindKey(this, KeyEvent.VK_ESCAPE, onBack);
     }
 
     private JComponent createToolbar(BrainGame game, Runnable onBack) {
@@ -53,10 +48,7 @@ public class LevelSelectPanel extends JPanel {
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
         box.setOpaque(false);
 
-        JLabel skill = new JLabel(Theme.caps(game.getSkill()));
-        skill.setFont(Theme.capsFont(12));
-        skill.setForeground(game.getAccentColor());
-        box.add(centered(skill));
+        box.add(centered(caps(game.getSkill(), 12, game.getAccentColor())));
         box.add(Box.createVerticalStrut(6));
         box.add(centered(label(game.getTitle(), Font.BOLD, 30, Theme.TEXT)));
         box.add(Box.createVerticalStrut(8));
@@ -93,18 +85,6 @@ public class LevelSelectPanel extends JPanel {
         wrapper.setOpaque(false);
         wrapper.add(box);
         return wrapper;
-    }
-
-    private static JLabel label(String text, int style, int size, Color color) {
-        JLabel label = new JLabel(text);
-        label.setFont(Theme.font(style, size));
-        label.setForeground(color);
-        return label;
-    }
-
-    private static JComponent centered(JComponent component) {
-        component.setAlignmentX(Component.CENTER_ALIGNMENT);
-        return component;
     }
 
     // ------------------------------------------------------------------ seviye kutucuğu
@@ -162,9 +142,7 @@ public class LevelSelectPanel extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
 
             // Fare üstündeyken kare 2 piksel yukarı kalkar.
             int lift = hovered && unlocked ? 2 : 0;
@@ -209,11 +187,6 @@ public class LevelSelectPanel extends JPanel {
             g.setStroke(new BasicStroke(1.6f));
             g.drawArc(cx - 4, top, 8, 9, 0, 180);
             g.fillRoundRect(cx - 6, top + 4, 12, 9, 3, 3);
-        }
-
-        private static void drawCentered(Graphics2D g, String text, int cx, int baseline) {
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
         }
     }
 }

@@ -63,7 +63,7 @@ public class ScoreBoard {
      * @return yeni bir rekor kırıldıysa {@code true}
      */
     public boolean submit(BrainGame game, int level) {
-        if (game.getStars() <= 0 || !game.isAvailable()) {
+        if (game.getStars() <= 0) {
             return false;
         }
         String key = key(game, level);

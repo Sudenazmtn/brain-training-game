@@ -4,14 +4,12 @@ import braintraining.core.BrainGame;
 import braintraining.data.Account;
 import braintraining.data.Records.LeaderboardEntry;
 import braintraining.data.Records.Player;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
 import static braintraining.ui.Widgets.caps;
 import static braintraining.ui.Widgets.formatDuration;
@@ -61,15 +59,7 @@ public class LeaderboardPanel extends JPanel {
                 Font.PLAIN, 12, Theme.TEXT_SUBTLE), BorderLayout.SOUTH);
         add(body, BorderLayout.CENTER);
 
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "back");
-        getActionMap().put("back", new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    onBack.run();
-                }
-            }
-        });
+        SwingUtils.bindKey(this, KeyEvent.VK_ESCAPE, onBack);
 
         select(0, null);
     }
@@ -78,9 +68,7 @@ public class LeaderboardPanel extends JPanel {
         List<String[]> options = new ArrayList<>();
         options.add(new String[] {"Tümü", null});
         for (BrainGame game : games) {
-            if (game.isAvailable()) {
-                options.add(new String[] {game.getTitle(), game.getId()});
-            }
+            options.add(new String[] {game.getTitle(), game.getId()});
         }
         JPanel panel = transparent(new GridLayout(0, 3, 8, 8));
         for (int i = 0; i < options.size(); i++) {
@@ -200,8 +188,7 @@ public class LeaderboardPanel extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             if (mine) {
                 g2.setColor(Theme.HOVER);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
@@ -224,9 +211,7 @@ public class LeaderboardPanel extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             int size = 24;
             int y = (getHeight() - size) / 2;
             g2.setColor(color);
