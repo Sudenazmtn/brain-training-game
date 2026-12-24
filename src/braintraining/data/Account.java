@@ -5,13 +5,14 @@ import braintraining.data.Records.LeaderboardEntry;
 import braintraining.data.Records.LevelStars;
 import braintraining.data.Records.Play;
 import braintraining.data.Records.Player;
-
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -248,8 +249,8 @@ public class Account {
 
     private static Instant time(Map<?, ?> row, String key) {
         try {
-            return row.get(key) instanceof String s ? java.time.OffsetDateTime.parse(s).toInstant() : null;
-        } catch (java.time.format.DateTimeParseException e) {
+            return row.get(key) instanceof String s ? OffsetDateTime.parse(s).toInstant() : null;
+        } catch (DateTimeParseException e) {
             return null;
         }
     }

@@ -2,6 +2,7 @@ package braintraining.games.maze;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -99,7 +100,7 @@ final class Maze {
     List<int[]> path(int fromX, int fromY, int toX, int toY) {
         int[][] cameFrom = new int[size][size];
         for (int[] row : cameFrom) {
-            java.util.Arrays.fill(row, -1);
+            Arrays.fill(row, -1);
         }
         Deque<int[]> queue = new ArrayDeque<>();
         queue.add(new int[] {fromX, fromY});

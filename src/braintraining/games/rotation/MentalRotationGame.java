@@ -2,17 +2,19 @@ package braintraining.games.rotation;
 
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
+import braintraining.ui.DrawUtils;
+import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Area;
 import java.awt.geom.Rectangle2D;
 import java.util.Random;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+
+import static braintraining.ui.DrawUtils.drawCentered;
 
 /**
  * Şekil Döndürme (Uzamsal düşünme)
@@ -41,8 +43,6 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private static final int EXPLAIN_ROTATE_MS = 1000;   // şeklin örneğe doğru dönmesi
     private static final int EXPLAIN_HOLD_MS = 1600;     // üst üste konmuş haliyle bekleme
 
-    private static final String[] PAIR_LABELS = {"Aynı", "Ayna"};
-
     private static final Font COUNTER_FONT = Theme.font(Font.BOLD, 18);
     private static final Font QUESTION_FONT = Theme.font(Font.PLAIN, 16);
     private static final Font CAPTION_FONT = Theme.font(Font.BOLD, 14);
@@ -61,8 +61,8 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private final JPanel answerPanel = new JPanel();
 
     private final Timer clockTimer = new Timer(TICK_MS, e -> updateClock());
-    private final Timer feedbackTimer = oneShot(FEEDBACK_MS, e -> clearFeedback());
-    private final Timer finishTimer = oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
+    private final Timer feedbackTimer = SwingUtils.oneShot(FEEDBACK_MS, e -> clearFeedback());
+    private final Timer finishTimer = SwingUtils.oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
 
     private int level = 1;
     private LevelSettings settings = LevelSettings.forLevel(1);
@@ -413,11 +413,18 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private void bindKeys() {
         for (int i = 0; i < 3; i++) {
             final int answer = i;
-            bindKey(KeyEvent.VK_1 + i, "answer" + i, () -> answerIfAllowed(answer));
-            bindKey(KeyEvent.VK_NUMPAD1 + i, "numpad" + i, () -> answerIfAllowed(answer));
+            SwingUtils.bindKey(this, KeyEvent.VK_1 + i, () -> answerIfAllowed(answer));
+            SwingUtils.bindKey(this, KeyEvent.VK_NUMPAD1 + i, () -> answerIfAllowed(answer));
         }
-        bindKey(KeyEvent.VK_LEFT, "same", () -> { if (!settings.choice()) handleAnswer(0); });
-        bindKey(KeyEvent.VK_RIGHT, "mirror", () -> { if (!settings.choice()) handleAnswer(1); });
+        SwingUtils.bindKey(this, KeyEvent.VK_LEFT, () -> answerSameOrMirror(0));
+        SwingUtils.bindKey(this, KeyEvent.VK_RIGHT, () -> answerSameOrMirror(1));
+    }
+
+    /** Ok tuşları yalnızca Aynı/Ayna sorularında geçerlidir. */
+    private void answerSameOrMirror(int answer) {
+        if (!settings.choice()) {
+            handleAnswer(answer);
+        }
     }
 
     private void answerIfAllowed(int answer) {
@@ -425,29 +432,6 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         if (answer < answerCount) {
             handleAnswer(answer);
         }
-    }
-
-    private void bindKey(int keyCode, String name, Runnable action) {
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(keyCode, 0), name);
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
-    }
-
-    private static Timer oneShot(int delayMs, ActionListener action) {
-        Timer timer = new Timer(delayMs, action);
-        timer.setRepeats(false);
-        return timer;
-    }
-
-    private static void drawCentered(Graphics2D g, String text, int cx, int baseline) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
     }
 
     // ------------------------------------------------------------------ çizim alanı
@@ -466,9 +450,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             if (phase == Phase.GAME_OVER) {
                 drawResults(g2);
             } else if (trial != null) {
@@ -623,10 +605,10 @@ public class MentalRotationGame extends JPanel implements BrainGame {
 
         /** Şeklin yalnızca dış çerçevesini kesikli çizgiyle çizer (açıklamada örneği üst üste koymak için). */
         private void drawOutline(Graphics2D g, Shape shape, double angle, Rectangle area, double cell) {
-            java.awt.geom.Area outline = new java.awt.geom.Area();
+            Area outline = new Area();
             for (int i = 0; i < shape.size(); i++) {
                 int[] c = shape.cell(i);
-                outline.add(new java.awt.geom.Area(new Rectangle2D.Double(c[0], c[1], 1, 1)));
+                outline.add(new Area(new Rectangle2D.Double(c[0], c[1], 1, 1)));
             }
             Graphics2D turned = (Graphics2D) g.create();
             turned.translate(area.getCenterX(), area.getCenterY());
