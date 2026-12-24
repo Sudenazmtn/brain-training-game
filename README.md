@@ -230,8 +230,7 @@ src/braintraining/
 │   ├── ProgressStore.java     saves stars per level to a file
 │   ├── ScoreBoard.java        saves the best score per level to a file
 │   ├── Stars.java             shared rule: score vs. goal → 0-3 stars
-│   ├── TonePlayer.java        generates and plays notes (no sound files needed)
-│   └── Difficulty.java        helper: level number → easy / medium / hard
+│   └── TonePlayer.java        generates and plays notes (no sound files needed)
 ├── ui/
 │   ├── MainFrame.java         window, screen switching, daily training flow
 │   ├── MenuPanel.java         main menu with progress per game
@@ -245,6 +244,8 @@ src/braintraining/
 │   ├── Background.java        runs network calls without freezing the window
 │   ├── ResultPanel.java       summary at the end of daily training
 │   ├── DrawUtils.java         shared drawing helpers
+│   ├── SwingUtils.java        shared timer and key binding helpers
+│   ├── Widgets.java           shared labels and small panels
 │   ├── RoundedPanel.java      white card with rounded corners
 │   ├── ModernButtonUI.java    look of every button (rounded, flat)
 │   ├── Theme.java             shared colors and fonts
@@ -256,7 +257,6 @@ src/braintraining/
 │   ├── Json.java              small JSON reader and writer
 │   └── CloudException.java    error with a message for the player
 └── games/
-    ├── ComingSoonGame.java    placeholder for games still in progress
     ├── numberhunt/
     │   ├── NumberHuntGame.java
     │   └── LevelSettings.java
@@ -289,7 +289,7 @@ src/braintraining/
 ### Adding a game
 
 1. Create a class that implements `BrainGame`.
-2. Use the level number in `start(int level)` to set up the game. `Difficulty.forLevel(level)` can be used as a quick start.
+2. Use the level number in `start(int level)` to set up the game. Keep the numbers of each level in a small `LevelSettings` record, like the other games do.
 3. Override `getStars()` (for example with `Stars.forScore(score, goal)`) and `getLevelGoal(level)`.
 4. Add it to the `games` array in `Main.java`.
 
