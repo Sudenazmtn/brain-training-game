@@ -3,6 +3,7 @@ package braintraining.games.maze;
 import braintraining.core.BrainGame;
 import braintraining.core.TonePlayer;
 import braintraining.games.maze.LevelSettings.Preview;
+import braintraining.games.maze.LevelSettings.Walls;
 import braintraining.ui.StarIcon;
 import braintraining.ui.Theme;
 
@@ -29,7 +30,11 @@ import java.util.Random;
  * hücreden, kalan yıldızlardan geçerek çıkışa giden yol adım adım çizilir. İpucu sayısı
  * sınırlıdır ve ipucu alınan seviyede en çok 2 yıldız kazanılır.
  *
- * Seviyelerdeki zorluklar ({@link LevelSettings}): büyüyen labirent, kısalan süre,
+ * İlk seviyeler alıştırır: ezberleme süresizdir, yol az dönüşlüdür ve duvarlar yürürken de
+ * silik görünür. Duvarlar görünürken çarpmak zor olduğu için bu seviyelerde yoldan sapmak
+ * da hata sayılır (can götürmez, yıldızı azaltır).
+ *
+ * Seviyelerdeki zorluklar ({@link LevelSettings}): kaybolan duvarlar, büyüyen labirent, kısalan süre,
  * toplanacak yıldızlar, yalnızca duvarların gösterilmesi, yolun bir kez çizilmesi,
  * ters kontroller ve yürürken döndürülmüş görünen labirent.
  */
@@ -41,6 +46,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     private static final int TRACE_HOLD_MS = 800;
     private static final int HINT_STEP_MS = 90;     // ipucunda yolun her adımının çizilme süresi
     private static final int HINT_HOLD_MS = 1800;   // yol tamamlanınca ekranda kalma süresi
+    private static final int MAX_MAZE_TRIES = 400;  // az dönüşlü yol bulmak için en çok deneme
     private static final int BETWEEN_MAZES_MS = 1200;
     private static final int RESULT_DISPLAY_MS = 3500;
 
@@ -52,6 +58,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
 
     private static final Color WALL = new Color(52, 50, 46);
     private static final Color WALL_FAINT = new Color(205, 202, 194);
+    private static final Color WALL_WALKING = new Color(150, 147, 140);
     private static final Color GRID_DOT = new Color(190, 186, 176);
     private static final Color BUMPED_WALL = Theme.ERROR;
     private static final Color ROUTE = new Color(70, 85, 150, 150);
@@ -100,6 +107,8 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     private int hintsUsed;
     private int mistakes;
     private int mistakesThisMaze;
+    private int detours;            // duvarlar görünürken yanlış yola sapma sayısı
+    private boolean offRoute;       // oyuncu şu an yanlış yolda mı
     private int mazesCompleted;
     private int cleanMazes;
     private long walkMillis;
@@ -145,7 +154,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     @Override public Color getAccentColor() { return Theme.ACCENT_NAVIGATION; }
     @Override public JComponent getView() { return this; }
     @Override public int getLevelCount() { return LevelSettings.LEVEL_COUNT; }
-    @Override public int getScore() { return mistakes; }
+    @Override public int getScore() { return mistakes + detours; }
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
 
     @Override
@@ -153,12 +162,15 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         if (!completed) {
             return "Tamamlanamadı";
         }
-        String text = mistakes == 0 ? "Hatasız" : mistakes + " çarpma";
+        String text = mistakes == 0 && detours == 0 ? "Hatasız"
+                : detours == 0 ? mistakes + " çarpma"
+                : mistakes == 0 ? detours + " yanlış yol"
+                : mistakes + " çarpma, " + detours + " yanlış yol";
         return hintsUsed == 0 ? text : text + " · " + hintsUsed + " ipucu";
     }
 
     /**
-     * Tamamlandıysa: hiç çarpmadan 3, bir çarpmayla 2, daha fazlasıyla 1 yıldız.
+     * Tamamlandıysa: hatasız 3, bir hatayla 2, daha fazlasıyla 1 yıldız.
      * İpucu alındıysa en çok 2 yıldız.
      */
     @Override
@@ -166,14 +178,15 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         if (!completed) {
             return 0;
         }
-        int stars = mistakes == 0 ? 3 : mistakes == 1 ? 2 : 1;
+        int errors = mistakes + detours;
+        int stars = errors == 0 ? 3 : errors == 1 ? 2 : 1;
         return hintsUsed > 0 ? Math.min(stars, 2) : stars;
     }
 
     @Override
     public String getLevelGoal(int level) {
         LevelSettings s = LevelSettings.forLevel(level);
-        return "Hedef: " + s.mazes() + " labirent, " + s.lives() + " can · 3★: çarpmadan ve ipucusuz";
+        return "Hedef: " + s.mazes() + " labirent, " + s.lives() + " can · 3★: hatasız ve ipucusuz";
     }
 
     @Override
@@ -181,15 +194,20 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         LevelSettings s = LevelSettings.forLevel(level);
         StringBuilder text = new StringBuilder();
         text.append(switch (s.preview()) {
-            case PATH -> "Önce labirent ve çıkışa giden <b>yol</b> birkaç saniye gösterilecek. Yolu ezberle.";
+            case PATH -> "Önce labirent ve çıkışa giden <b>yol</b> gösterilecek. Yolu ezberle.";
             case TRACE -> "Çıkışa giden yol <b>bir kez, adım adım çizilecek</b>. İzle ve ezberle.";
             case WALLS -> "Önce yalnızca <b>duvarlar</b> gösterilecek; çıkışa giden yolu <b>kendin bul</b> ve ezberle.";
         });
-        text.append(" Sonra duvarlar kaybolur: ok tuşlarıyla (ya da W A S D) hatırladığın yoldan <b>çıkışa</b> (yeşil bayrak) yürü.");
-        text.append("<br><br>Labirent ").append(s.size()).append("×").append(s.size())
-            .append(", seviyede ").append(s.mazes()).append(" labirent var.");
+        text.append(switch (s.walls()) {
+            case ALL -> " Sonra yol kaybolur, <b>duvarlar silik kalır</b>.";
+            case NEAR -> " Sonra yol kaybolur; <b>yalnızca geçtiğin yerlerin duvarları</b> görünür.";
+            case HIDDEN -> " Sonra <b>duvarlar da kaybolur</b>.";
+        });
+        text.append(" Ok tuşlarıyla (ya da W A S D) <b>yeşil bayrağa</b> yürü.<br>");
         if (s.preview() != Preview.TRACE) {
-            text.append(" Ezberleme süresi: ").append(s.previewMs() / 1000).append(" saniye (hazırsan Boşluk).");
+            text.append(s.previewMs() == 0
+                    ? "<br><b>Süre yok:</b> ezberleyince Boşluk'a bas."
+                    : "<br>Ezberleme süresi: " + s.previewMs() / 1000 + " saniye (hazırsan Boşluk).");
         }
         if (s.checkpoints() > 0) {
             text.append("<br>Çıkıştan önce <b>").append(s.checkpoints()).append(" yıldızı</b> toplamalısın.");
@@ -200,8 +218,11 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         if (s.rotated()) {
             text.append("<br>Dikkat: yürürken labirent <b>döndürülmüş</b> görünecek; ezberlediğin yolu zihninde çevir.");
         }
-        text.append("<br>Görünmeyen duvara çarpmak 1 can götürür. Toplam ").append(s.lives()).append(" canın var.");
-        text.append("<br>Yolu unutursan <b>H</b>: bulunduğun yerden çıkışa giden yol kısa süre gösterilir (")
+        text.append("<br>Duvara çarpmak 1 can götürür (").append(s.lives()).append(" canın var).");
+        if (s.walls() != Walls.HIDDEN) {
+            text.append(" Yanlış yola sapmak can götürmez ama yıldızı azaltır.");
+        }
+        text.append("<br>Yolu unutursan <b>H</b>: kalan yol kısa süre gösterilir (")
             .append(s.hints()).append(" ipucu; kullanırsan en çok 2 yıldız).");
         return text.toString();
     }
@@ -216,6 +237,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         hintsLeft = settings.hints();
         hintsUsed = 0;
         mistakes = 0;
+        detours = 0;
         mazesCompleted = 0;
         cleanMazes = 0;
         walkMillis = 0;
@@ -235,11 +257,9 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     /** Yeni bir labirent üretir, yıldızları yerleştirir ve ezberleme aşamasını başlatır. */
     private void startMaze(int index) {
         mazeIndex = index;
-        maze = Maze.generate(settings.size(), random);
         goalX = settings.size() - 1;
         goalY = settings.size() - 1;
-        placeCheckpoints();
-        route = buildRoute(0, 0);
+        generateMaze();
 
         playerX = 0;
         playerY = 0;
@@ -247,6 +267,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         trail.add(new int[] {0, 0});
         bumpedWalls.clear();
         mistakesThisMaze = 0;
+        offRoute = false;
         rotationSteps = settings.rotated() ? 1 + random.nextInt(3) : 0;
 
         phase = Phase.PREVIEW;
@@ -255,13 +276,55 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
                 ? (long) route.size() * settings.previewMs() + TRACE_HOLD_MS
                 : settings.previewMs();
         setMessage(switch (settings.preview()) {
-            case PATH -> "Yolu ezberle!";
+            case PATH -> settings.previewMs() == 0 ? "Yolu ezberle, hazır olunca Boşluk'a bas" : "Yolu ezberle!";
             case TRACE -> "Yolu izle ve ezberle!";
             case WALLS -> "Çıkışa giden yolu bul ve ezberle!";
         }, Theme.TEXT);
         updateActionButton();
         tickTimer.start();
         mazeView.repaint();
+    }
+
+    /**
+     * Yolunda en çok {@code maxTurns} dönüş olan bir labirent bulana kadar üretir.
+     * Bulamazsa denediklerinin en az dönüşlüsünü kullanır.
+     */
+    private void generateMaze() {
+        Maze bestMaze = null;
+        List<int[]> bestCheckpoints = null;
+        List<int[]> bestRoute = null;
+        int bestTurns = Integer.MAX_VALUE;
+        for (int i = 0; i < MAX_MAZE_TRIES && bestTurns > settings.maxTurns(); i++) {
+            maze = Maze.generate(settings.size(), random);
+            placeCheckpoints();
+            List<int[]> candidate = buildRoute(0, 0);
+            int turns = countTurns(candidate);
+            if (turns < bestTurns) {
+                bestTurns = turns;
+                bestMaze = maze;
+                bestCheckpoints = new ArrayList<>(checkpoints);
+                bestRoute = candidate;
+            }
+        }
+        maze = bestMaze;
+        checkpoints.clear();
+        checkpoints.addAll(bestCheckpoints);
+        collected = new boolean[checkpoints.size()];
+        route = bestRoute;
+    }
+
+    /** Yolun kaç kez yön değiştirdiği (yıldızdan geri dönmek de bir dönüştür). */
+    private static int countTurns(List<int[]> path) {
+        int turns = 0;
+        for (int i = 2; i < path.size(); i++) {
+            int[] a = path.get(i - 2);
+            int[] b = path.get(i - 1);
+            int[] c = path.get(i);
+            if (b[0] - a[0] != c[0] - b[0] || b[1] - a[1] != c[1] - b[1]) {
+                turns++;
+            }
+        }
+        return turns;
     }
 
     /**
@@ -322,7 +385,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     }
 
     private void tick() {
-        if (phase == Phase.PREVIEW && previewElapsedMs() >= previewDurationMs) {
+        if (phase == Phase.PREVIEW && previewDurationMs > 0 && previewElapsedMs() >= previewDurationMs) {
             beginWalk();
         } else if (phase == Phase.HINT
                 && hintElapsedMs() >= (long) hintRoute.size() * HINT_STEP_MS + HINT_HOLD_MS) {
@@ -406,6 +469,9 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             bump(dir);
             return;
         }
+        if (settings.walls() != Walls.HIDDEN) {
+            checkDetour(nx, ny);
+        }
         playerX = nx;
         playerY = ny;
         trail.add(new int[] {nx, ny});
@@ -426,6 +492,23 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             }
         }
         mazeView.repaint();
+    }
+
+    /**
+     * Duvarlar görünürken yoldan sapmayı izler. Her sapma bir kez sayılır; oyuncu
+     * geri dönmeye başlayınca yeniden doğru yolda kabul edilir.
+     */
+    private void checkDetour(int nx, int ny) {
+        int[] next = buildRoute(playerX, playerY).get(1);
+        boolean correct = next[0] == nx && next[1] == ny;
+        if (!correct && !offRoute) {
+            detours++;
+            mistakesThisMaze++;
+            setMessage("Yanlış yol, geri dön!", Theme.ERROR);
+        } else if (correct && offRoute) {
+            setMessage("Çıkışa yürü!", Theme.TEXT);
+        }
+        offRoute = !correct;
     }
 
     /** Görünmeyen bir duvara çarpıldı: can gider, duvar kırmızıyla görünür olur. */
@@ -606,7 +689,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             g.setColor(messageColor);
             drawCentered(g, message, w / 2, 50);
 
-            if (phase == Phase.PREVIEW) {
+            if (phase == Phase.PREVIEW && previewDurationMs > 0) {
                 double left = 1 - Math.min(1, previewElapsedMs() / (double) previewDurationMs);
                 int barWidth = Math.min(300, w - 40);
                 int x = (w - barWidth) / 2;
@@ -651,7 +734,14 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
                         drawPath(grid, route, steps, ox, oy, cell, ROUTE, (float) (cell * 0.28));
                     }
                 }
-                case WALK -> drawGridDots(grid, ox, oy, cell);
+                case WALK -> {
+                    drawGridDots(grid, ox, oy, cell);
+                    if (settings.walls() == Walls.ALL) {
+                        drawWalls(grid, ox, oy, cell, WALL_WALKING, 2.5f);
+                    } else if (settings.walls() == Walls.NEAR) {
+                        drawVisitedWalls(grid, ox, oy, cell);
+                    }
+                }
                 case HINT -> drawWalls(grid, ox, oy, cell, WALL, 3f);
                 default -> drawWalls(grid, ox, oy, cell, WALL_FAINT, 2f);   // labirent bitti: duvarları göster
             }
@@ -693,6 +783,19 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
                         if (!maze.canMove(x, y, dir)) {
                             drawWall(g, x, y, dir, ox, oy, cell);
                         }
+                    }
+                }
+            }
+        }
+
+        /** Yalnızca oyuncunun geçtiği hücrelerin duvarlarını çizer. */
+        private void drawVisitedWalls(Graphics2D g, double ox, double oy, double cell) {
+            g.setColor(WALL_WALKING);
+            g.setStroke(new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int[] c : trail) {
+                for (int dir = 0; dir < 4; dir++) {
+                    if (!maze.canMove(c[0], c[1], dir)) {
+                        drawWall(g, c[0], c[1], dir, ox, oy, cell);
                     }
                 }
             }
@@ -779,7 +882,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             g.setFont(RESULT_FONT);
             g.setColor(Theme.TEXT);
             drawCentered(g, "Tamamlanan labirent: " + mazesCompleted + " / " + settings.mazes(), cx, y + 42);
-            drawCentered(g, "Duvara çarpma: " + mistakes + "   ·   Hatasız labirent: " + cleanMazes
+            drawCentered(g, "Duvara çarpma: " + mistakes + (detours > 0 ? "   ·   Yanlış yol: " + detours : "") + "   ·   Hatasız labirent: " + cleanMazes
                     + (hintsUsed > 0 ? "   ·   İpucu: " + hintsUsed : ""), cx, y + 72);
             g.setColor(Theme.TEXT_MUTED);
             if (mazesCompleted > 0) {
