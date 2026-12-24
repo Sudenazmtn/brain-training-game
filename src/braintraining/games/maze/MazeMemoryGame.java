@@ -155,6 +155,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     @Override public JComponent getView() { return this; }
     @Override public int getLevelCount() { return LevelSettings.LEVEL_COUNT; }
     @Override public int getScore() { return mistakes + detours; }
+    @Override public boolean isLowerScoreBetter() { return true; }
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
 
     @Override

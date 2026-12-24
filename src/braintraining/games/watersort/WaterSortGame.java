@@ -179,6 +179,7 @@ public class WaterSortGame extends JPanel implements BrainGame {
     @Override public JComponent getView() { return this; }
     @Override public int getLevelCount() { return LevelSettings.LEVEL_COUNT; }
     @Override public int getScore() { return moves; }
+    @Override public boolean isLowerScoreBetter() { return true; }
     @Override public void setOnFinish(Runnable onFinish) { this.onFinish = onFinish; }
 
     @Override
