@@ -67,7 +67,7 @@ public class ProfilePanel extends JPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(24, 34, 22, 34));
 
-        card.add(centered(caps("YZ 203 · Günlük zihin egzersizi", Theme.TEXT_MUTED)));
+        card.add(centered(caps("Günlük zihin egzersizi", Theme.TEXT_MUTED)));
         card.add(Box.createVerticalStrut(6));
         card.add(centered(label("Beyin Antrenmanı", Font.BOLD, 28, Theme.TEXT)));
         card.add(Box.createVerticalStrut(6));

@@ -91,7 +91,7 @@ public class MenuPanel extends JPanel {
 
     private JComponent createHeader(Listener listener) {
         JPanel titles = transparent(new GridLayout(2, 1, 0, 2));
-        titles.add(caps("YZ 203 · Günlük zihin egzersizi", Theme.TEXT_MUTED));
+        titles.add(caps("Günlük zihin egzersizi", Theme.TEXT_MUTED));
         titles.add(label("Beyin Antrenmanı", Font.BOLD, 30, Theme.TEXT));
 
         totalStars.setFont(Theme.font(Font.BOLD, 24));
