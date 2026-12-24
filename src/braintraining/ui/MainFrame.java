@@ -27,6 +27,8 @@ import java.util.List;
 public class MainFrame extends JFrame implements MenuPanel.Listener {
 
     private static final Dimension WINDOW_SIZE = new Dimension(620, 700);
+    /** Oyun tarayıcıda mı çalışıyor? docs/index.html bu ayarı CheerpJ'ye verir. */
+    private static final boolean WEB = Boolean.getBoolean("braintraining.web");
     private static final Dimension MIN_WINDOW_SIZE = new Dimension(540, 600);
 
     private final BrainGame[] games;
@@ -61,10 +63,26 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         } else {
             showProfile();
         }
-        setSize(WINDOW_SIZE);
-        setMinimumSize(MIN_WINDOW_SIZE);
-        setLocationRelativeTo(null);
+        if (WEB) {
+            fillBrowserArea();
+        } else {
+            setSize(WINDOW_SIZE);
+            setMinimumSize(MIN_WINDOW_SIZE);
+            setLocationRelativeTo(null);
+        }
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    /**
+     * Web sürümünde pencere, başlık çubuğu olmadan sayfadaki oyun kutusunu tam doldurur;
+     * böylece oyun ayrı bir pencere gibi değil, sayfanın parçası gibi görünür.
+     * Tarayıcıda "ekran", CheerpJ'ye verilen kutunun kendisidir.
+     */
+    private void fillBrowserArea() {
+        Dimension area = Toolkit.getDefaultToolkit().getScreenSize();
+        setUndecorated(true);
+        setResizable(false);
+        setBounds(0, 0, area.width, area.height);
     }
 
     // ------------------------------------------------------------------ menü olayları
