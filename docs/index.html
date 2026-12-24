@@ -285,7 +285,11 @@
     await cheerpjInit({
       version: 17,
       // İlerleme kaydı tarayıcının kalıcı klasörüne (/files/) yazılsın.
-      javaProperties: ["braintraining.progressFile=/files/brain-training/progress.properties"]
+      // braintraining.web: pencere başlık çubuğu olmadan kutuyu tam doldursun.
+      javaProperties: [
+        "braintraining.progressFile=/files/brain-training/progress.properties",
+        "braintraining.web=true"
+      ]
     });
     setProgress(45);
     loaderText.textContent = "Oyun açılıyor…";

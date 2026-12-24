@@ -105,24 +105,28 @@ Shapes are random polyominoes (squares joined at their edges, like Tetris pieces
 
 At the end the game compares answer times for small (≤ 60°) and large (≥ 120°) rotations. This is the Shepard–Metzler finding: people really rotate the shape in their mind, so bigger angles take longer.
 
-**Gizli Labirent (Hidden Maze)**: 15 levels. First the maze and the way out are shown for a few seconds. Then the walls disappear and the player walks out with the arrow keys (or W A S D, or the on-screen arrows). Bumping into a hidden wall costs a life and shows that wall in red. Mazes are generated with a randomized depth-first search, so there is exactly one way between any two cells.
+**Gizli Labirent (Hidden Maze)**: 15 levels. First the maze and the way out are shown for a few seconds. Then the walls disappear and the player walks out with the arrow keys (or W A S D, or the on-screen arrows). In the first levels the walls stay visible. Bumping into a wall costs a life and shows that wall in red. Mazes are generated with a randomized depth-first search, so there is exactly one way between any two cells.
 
 | Levels | Size | Preview | Extra rule |
 |---|---|---|---|
-| 1–4 | 5×5 to 7×7 | Walls + path | Level 4: shorter preview |
-| 5 | 8×8 | Walls + path | Collect a **star** before the exit |
-| 6 | 6×6 | **Walls only**: find the way yourself | — |
-| 7 | 7×7 | The path is **drawn once**, step by step | — |
-| 8 | 8×8 | Walls + path | Two stars |
-| 9 | 7×7 | Walls + path | **Left and right keys are swapped** |
-| 10 | 7×7 | Walls only | One star |
-| 11 | 6×6 | Walls + path | While walking, the maze is shown **rotated** |
-| 12–14 | 7×7 to 9×9 | Mixed | Stars, swapped keys, rotation |
-| 15 | 8×8 | Walls only | Two stars + rotated maze, 4 lives |
+| 1 | 4×4 | Walls + path, **no time limit** | Walls stay visible while walking; at most 3 turns |
+| 2–3 | 4×4, 5×5 | Walls + path, no time limit | Only the walls of visited cells are visible |
+| 4 | 5×5 | Walls + path, 10 s | Same |
+| 5–6 | 4×4, 5×5 | Walls + path, 10 s | **Walls are hidden** while walking |
+| 7 | 5×5 | Walls + path | Collect a **star** before the exit |
+| 8 | 5×5 | **Walls only**: find the way yourself | — |
+| 9 | 6×6 | Walls + path | Walls hidden |
+| 10 | 5×5 | The path is **drawn once**, step by step | Walls hidden |
+| 11 | 5×5 | Walls + path | **Left and right keys are swapped** |
+| 12 | 5×5 | Walls + path | While walking, the maze is shown **rotated** |
+| 13–14 | 6×6 | Walls + path / walls only | Star; walls hidden |
+| 15 | 7×7 | Walls + path | Two stars + rotated maze, walls hidden |
 
-Stars: no bumps = 3, one bump = 2, more = 1.
+Mazes are generated until the way has few enough turns for the level, so early levels are easy to remember.
 
-**Hint (H):** if the player forgets the way, the walls come back for a few seconds and the way **from the current cell** to the exit (through the stars that are left) is drawn step by step. Walking is paused during the hint. Hints per level: 1 in levels 1–4, 2 in levels 5–10, 3 in levels 11–15. With a hint the level gives at most 2 stars.
+Stars: no errors = 3, one error = 2, more = 1. A bump is an error and costs a life. In levels where walls are visible, taking a wrong way is also an error, but it does not cost a life.
+
+**Hint (H):** if the player forgets the way, the walls come back for a few seconds and the way **from the current cell** to the exit (through the stars that are left) is drawn step by step. Walking is paused during the hint. Hints per level: 3 in levels 1–6, 2 in levels 7–12, 3 in levels 13–15. With a hint the level gives at most 2 stars.
 
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
