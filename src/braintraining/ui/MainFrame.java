@@ -2,6 +2,7 @@ package braintraining.ui;
 
 import braintraining.core.BrainGame;
 import braintraining.core.ProgressStore;
+import braintraining.core.ScoreBoard;
 import braintraining.data.Account;
 import braintraining.data.Records.LevelStars;
 import braintraining.data.Records.Player;
@@ -42,14 +43,15 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
 
     private boolean dailyMode;
     private int dailyIndex;
-    private final String[] dailyResults;
+    private final ResultPanel.Entry[] dailyResults;
+    private final ScoreBoard scoreBoard = new ScoreBoard();
 
     public MainFrame(BrainGame[] games, ProgressStore progress, Account account) {
         super("Beyin Antrenmanı");
         this.games = games;
         this.progress = progress;
         this.account = account;
-        this.dailyResults = new String[games.length];
+        this.dailyResults = new ResultPanel.Entry[games.length];
         this.menuPanel = new MenuPanel(games, progress, this);
 
         for (BrainGame game : games) {
@@ -136,6 +138,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     /** Giriş yapan oyuncunun kaydına geçer ve veritabanındaki yıldızlarını bu bilgisayara getirir. */
     private void startPlaying(Player player) {
         progress.switchTo(ProgressStore.playerFile(player.id()));
+        scoreBoard.switchTo(ScoreBoard.playerFile(player.id()));
         menuPanel.setPlayer(player.name(), Widgets.parseColor(player.color()), false);
         showMenu();
         Background.run(account::progress, this::mergeCloudProgress, this::handleCloudError);
@@ -143,6 +146,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
 
     private void startAsGuest() {
         progress.switchTo(ProgressStore.guestFile());
+        scoreBoard.switchTo(ScoreBoard.guestFile());
         menuPanel.setPlayer("Misafir", Theme.TEXT_SUBTLE, true);
         showMenu();
     }
@@ -240,6 +244,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         boolean hasNextLevel = level < game.getLevelCount();
         boolean nextWasLocked = hasNextLevel && !progress.isUnlocked(id, level + 1);
         progress.recordResult(id, level, stars);
+        boolean newRecord = scoreBoard.submit(game, level);
         boolean nextLevelUnlocked = nextWasLocked && progress.isUnlocked(id, level + 1);
 
         if (currentScreen != null) {
@@ -248,7 +253,7 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         }
 
         if (dailyMode) {
-            continueDailyTraining(game, level, stars);
+            continueDailyTraining(game, level, stars, newRecord);
             return;
         }
 
@@ -260,9 +265,10 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
                 () -> showLevelSelect(gameIndex));
     }
 
-    private void continueDailyTraining(BrainGame game, int level, int stars) {
+    private void continueDailyTraining(BrainGame game, int level, int stars, boolean newRecord) {
         String outcome = stars > 0 ? stars + " yıldız" : "geçilemedi";
-        dailyResults[dailyIndex] = "Seviye " + level + " · " + game.getScoreText() + " · " + outcome;
+        dailyResults[dailyIndex] = new ResultPanel.Entry(game.getSkill(), game.getAccentColor(),
+                level, stars, game.getScoreText(), scoreBoard.getBestText(game, level), newRecord);
         dailyIndex++;
 
         if (dailyIndex < games.length) {
@@ -271,21 +277,8 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
             openGame(dailyIndex, highestLevel(dailyIndex), previous);
         } else {
             dailyMode = false;
-            showMenu();
-            showDailySummary();
+            showScreen(new ResultPanel(dailyResults.clone(), this::onDailyTraining, this::showMenu));
         }
-    }
-
-    /** Geçici özet penceresi. Sonuç ekranı (ResultPanel) hazır olunca onunla değiştirilecek. */
-    private void showDailySummary() {
-        StringBuilder summary = new StringBuilder("Bugünkü sonuçların\n\n");
-        for (int i = 0; i < games.length; i++) {
-            summary.append(games[i].getSkill())
-                   .append(" (").append(games[i].getTitle()).append("): ")
-                   .append(dailyResults[i]).append('\n');
-        }
-        JOptionPane.showMessageDialog(this, summary.toString(),
-                "Günlük antrenman bitti", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private int highestLevel(int gameIndex) {
