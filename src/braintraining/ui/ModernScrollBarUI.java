@@ -1,14 +1,13 @@
 package braintraining.ui;
 
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
+import java.awt.Rectangle;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.plaf.ComponentUI;
 import javax.swing.plaf.basic.BasicScrollBarUI;
-import java.awt.Dimension;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
 
 /**
  * İnce, oksuz kaydırma çubuğu: zemin yok, yalnızca yuvarlak gri bir tutamak.
@@ -37,8 +36,7 @@ public class ModernScrollBarUI extends BasicScrollBarUI {
         if (thumb.isEmpty() || !scrollbar.isEnabled()) {
             return;
         }
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Graphics2D g2 = DrawUtils.prepare(g);
         g2.setColor(isDragging || isThumbRollover() ? Theme.TEXT_SUBTLE : Theme.BORDER_STRONG);
         int w = THICKNESS - 4;
         g2.fillRoundRect(thumb.x + 2, thumb.y + 2, Math.min(w, thumb.width - 4), thumb.height - 4, w, w);

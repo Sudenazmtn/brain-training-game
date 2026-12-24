@@ -1,14 +1,18 @@
 package braintraining.ui;
 
+import static braintraining.ui.Widgets.caps;
+import static braintraining.ui.Widgets.label;
+import static braintraining.ui.Widgets.transparent;
+
 import braintraining.core.BrainGame;
 import braintraining.core.ProgressStore;
 import braintraining.core.Stars;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
 /**
  * Ana menü ekranı: başlık, toplam yıldız, numaralı oyun listesi ve "Günlük antrenman" butonu.
@@ -70,11 +74,9 @@ public class MenuPanel extends JPanel {
             int levelCount = games[i].getLevelCount();
             int gameStars = progress.getTotalStars(id, levelCount);
             int level = progress.getHighestUnlockedLevel(id, levelCount);
-            if (games[i].isAvailable()) {
-                stars += gameStars;
-                maxStarCount += levelCount * Stars.MAX;
-                progressLabels[i].setText("Seviye " + level + "   " + gameStars);
-            }
+            stars += gameStars;
+            maxStarCount += levelCount * Stars.MAX;
+            progressLabels[i].setText("Seviye " + level + "   " + gameStars);
         }
         totalStars.setText(String.valueOf(stars));
         maxStars.setText(" / " + maxStarCount);
@@ -153,11 +155,11 @@ public class MenuPanel extends JPanel {
         return bar;
     }
 
-    private static JButton smallButton(String text, java.awt.event.ActionListener action) {
+    private static JButton smallButton(String text, ActionListener action) {
         return smallButton(new JButton(text), action);
     }
 
-    private static JButton smallButton(JButton button, java.awt.event.ActionListener action) {
+    private static JButton smallButton(JButton button, ActionListener action) {
         button.setFont(Theme.mediumFont(12));
         button.setFocusable(false);
         button.setMargin(new Insets(0, 0, 0, 0));
@@ -196,12 +198,11 @@ public class MenuPanel extends JPanel {
         private final Timer slideTimer = new Timer(STEP_MS, e -> slideStep());
         private int offset;
         private boolean hovered;
-        private JButton playButton;
+        private final JButton playButton = new JButton("Oyna");
 
         GameRow(BrainGame game, int index, Listener listener) {
             super(null);
             setOpaque(false);
-            boolean available = game.isAvailable();
 
             JLabel number = label(String.format("%02d", index + 1), Font.PLAIN, 12, Theme.TEXT_SUBTLE);
             number.setPreferredSize(new Dimension(20, 0));
@@ -209,58 +210,63 @@ public class MenuPanel extends JPanel {
             left.setLayout(new BoxLayout(left, BoxLayout.X_AXIS));
             left.add(number);
             left.add(Box.createHorizontalStrut(6));
-            left.add(new Dot(available ? game.getAccentColor() : Theme.TEXT_SUBTLE));
+            left.add(new Dot(game.getAccentColor()));
 
             JPanel texts = transparent(new GridLayout(2, 1));
-            texts.add(label(game.getTitle(), Font.BOLD, 17, available ? Theme.TEXT : Theme.TEXT_SUBTLE));
-            texts.add(caps(available ? game.getSkill() : game.getSkill() + " · Yakında", Theme.TEXT_SUBTLE));
+            texts.add(label(game.getTitle(), Font.BOLD, 17, Theme.TEXT));
+            texts.add(caps(game.getSkill(), Theme.TEXT_SUBTLE));
 
             content.add(left, BorderLayout.WEST);
             content.add(texts, BorderLayout.CENTER);
 
-            if (available) {
-                progressLabels[index] = label("", Font.PLAIN, 12, Theme.TEXT_MUTED);
-                progressLabels[index].setIcon(new StarIcon(12, true));
-                progressLabels[index].setHorizontalTextPosition(SwingConstants.LEFT);
-                progressLabels[index].setIconTextGap(4);
+            progressLabels[index] = label("", Font.PLAIN, 12, Theme.TEXT_MUTED);
+            progressLabels[index].setIcon(new StarIcon(12, true));
+            progressLabels[index].setHorizontalTextPosition(SwingConstants.LEFT);
+            progressLabels[index].setIconTextGap(4);
 
-                playButton = new JButton("Oyna");
-                playButton.setFont(Theme.mediumFont(13));
-                playButton.setFocusable(false);
-                playButton.addActionListener(e -> listener.onOpenGame(index));
+            playButton.setFont(Theme.mediumFont(13));
+            playButton.setFocusable(false);
+            playButton.addActionListener(e -> listener.onOpenGame(index));
 
-                JPanel actions = transparent(new FlowLayout(FlowLayout.RIGHT, 14, 0));
-                actions.setLayout(new BoxLayout(actions, BoxLayout.X_AXIS));
-                actions.add(progressLabels[index]);
-                actions.add(Box.createHorizontalStrut(16));
-                actions.add(playButton);
-                content.add(actions, BorderLayout.EAST);
+            JPanel actions = transparent(new FlowLayout(FlowLayout.RIGHT, 14, 0));
+            actions.setLayout(new BoxLayout(actions, BoxLayout.X_AXIS));
+            actions.add(progressLabels[index]);
+            actions.add(Box.createHorizontalStrut(16));
+            actions.add(playButton);
+            content.add(actions, BorderLayout.EAST);
 
-                setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                MouseAdapter mouse = new MouseAdapter() {
-                    @Override
-                    public void mouseClicked(MouseEvent e) {
-                        listener.onOpenGame(index);
-                    }
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            MouseAdapter mouse = new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent e) {
+                    listener.onOpenGame(index);
+                }
 
-                    @Override
-                    public void mouseEntered(MouseEvent e) {
-                        setHovered(true);
-                    }
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    setHovered(true);
+                }
 
-                    @Override
-                    public void mouseExited(MouseEvent e) {
-                        // Butonun üstüne geçmek satırdan çıkmak sayılmasın.
-                        Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), GameRow.this);
-                        setHovered(contains(p));
-                    }
-                };
-                addMouseListener(mouse);
-                playButton.addMouseListener(mouse);
-            } else {
-                progressLabels[index] = new JLabel();
-            }
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    // Butonun üstüne geçmek satırdan çıkmak sayılmasın.
+                    Point p = SwingUtilities.convertPoint(e.getComponent(), e.getPoint(), GameRow.this);
+                    setHovered(contains(p));
+                }
+            };
+            addMouseListener(mouse);
+            playButton.addMouseListener(mouse);
             add(content);
+        }
+
+        /** Menü ekrandan kalkarken vurguyu kaldırır; yoksa geri dönünce satır seçili görünür. */
+        @Override
+        public void removeNotify() {
+            slideTimer.stop();
+            hovered = false;
+            offset = 0;
+            ModernButtonUI.setPrimary(playButton, false);
+            super.removeNotify();
         }
 
         private void setHovered(boolean value) {
@@ -312,34 +318,10 @@ public class MenuPanel extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             g2.setColor(color);
             g2.fillOval(0, (getHeight() - 8) / 2, 8, 8);
             g2.dispose();
         }
-    }
-
-    // ------------------------------------------------------------------ yardımcılar
-
-    private static JLabel label(String text, int style, int size, Color color) {
-        JLabel label = new JLabel(text);
-        label.setFont(Theme.font(style, size));
-        label.setForeground(color);
-        return label;
-    }
-
-    /** Harf aralığı açık, büyük harfli küçük etiket. */
-    private static JLabel caps(String text, Color color) {
-        JLabel label = new JLabel(Theme.caps(text));
-        label.setFont(Theme.capsFont(11));
-        label.setForeground(color);
-        return label;
-    }
-
-    private static JPanel transparent(LayoutManager layout) {
-        JPanel panel = new JPanel(layout);
-        panel.setOpaque(false);
-        return panel;
     }
 }

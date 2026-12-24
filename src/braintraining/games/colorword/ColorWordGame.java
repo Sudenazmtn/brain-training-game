@@ -2,15 +2,16 @@ package braintraining.games.colorword;
 
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
+import braintraining.ui.DrawUtils;
+import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.util.Random;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+
+import static braintraining.ui.DrawUtils.drawCentered;
 
 /**
  * Renk Tuzağı (Dikkat)
@@ -59,8 +60,8 @@ public class ColorWordGame extends JPanel implements BrainGame {
     private JButton[] answerButtons = new JButton[0];
 
     private final Timer clockTimer = new Timer(TICK_MS, e -> updateClock());
-    private final Timer feedbackTimer = oneShotTimer(FEEDBACK_MS, e -> clearFeedback());
-    private final Timer finishTimer = oneShotTimer(RESULT_DISPLAY_MS, e -> notifyFinished());
+    private final Timer feedbackTimer = SwingUtils.oneShot(FEEDBACK_MS, e -> clearFeedback());
+    private final Timer finishTimer = SwingUtils.oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
 
     private int level = 1;
     private LevelSettings settings = LevelSettings.forLevel(1);
@@ -349,39 +350,26 @@ public class ColorWordGame extends JPanel implements BrainGame {
 
     /** 1-6 tuşları butonları sırayla seçer; ok tuşları yön/konum/boyut cevabı verir. */
     private void bindKeys() {
-        InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
         for (int i = 0; i < MAX_BUTTONS; i++) {
-            String name = "button" + i;
-            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + i, 0), name);
-            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1 + i, 0), name);
             final int position = i;
-            bindAction(name, () -> {
-                if (position < buttonOrder.length) {
-                    handleAnswer(buttonOrder[position]);
-                }
-            });
+            SwingUtils.bindKey(this, KeyEvent.VK_1 + i, () -> answerWithButton(position));
+            SwingUtils.bindKey(this, KeyEvent.VK_NUMPAD1 + i, () -> answerWithButton(position));
         }
-        int[] arrows = {KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT};
-        for (int keyCode : arrows) {
-            String name = "arrow" + keyCode;
-            inputMap.put(KeyStroke.getKeyStroke(keyCode, 0), name);
-            bindAction(name, () -> {
-                if (currentChallenge != null) {
-                    handleAnswer(currentChallenge.answerForArrowKey(keyCode));
-                }
-            });
+        for (int arrow : new int[] {KeyEvent.VK_UP, KeyEvent.VK_DOWN, KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT}) {
+            SwingUtils.bindKey(this, arrow, () -> answerWithArrow(arrow));
         }
     }
 
-    private void bindAction(String name, Runnable action) {
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
+    private void answerWithButton(int position) {
+        if (position < buttonOrder.length) {
+            handleAnswer(buttonOrder[position]);
+        }
+    }
+
+    private void answerWithArrow(int keyCode) {
+        if (currentChallenge != null) {
+            handleAnswer(currentChallenge.answerForArrowKey(keyCode));
+        }
     }
 
     // ------------------------------------------------------------------ yardımcılar
@@ -394,17 +382,6 @@ public class ColorWordGame extends JPanel implements BrainGame {
             array[i] = array[j];
             array[j] = tmp;
         }
-    }
-
-    private static Timer oneShotTimer(int delayMs, ActionListener action) {
-        Timer timer = new Timer(delayMs, action);
-        timer.setRepeats(false);
-        return timer;
-    }
-
-    private static void drawCentered(Graphics2D g, String text, int centerX, int baselineY) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, centerX - fm.stringWidth(text) / 2, baselineY);
     }
 
     // ------------------------------------------------------------------ çizim alanı
@@ -423,9 +400,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
 
             if (phase == Phase.GAME_OVER) {
                 drawResults(g2);

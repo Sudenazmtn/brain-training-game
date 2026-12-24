@@ -132,6 +132,10 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
     // ------------------------------------------------------------------ oyuncu
 
     private void showProfile() {
+        dailyMode = false;
+        if (currentScreen != null) {
+            currentScreen.abort();   // oturum oyun sırasında bittiyse oyun arkada sürmesin
+        }
         showScreen(new ProfilePanel(account, this::startPlaying, this::startAsGuest));
     }
 
@@ -141,7 +145,11 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         scoreBoard.switchTo(ScoreBoard.playerFile(player.id()));
         menuPanel.setPlayer(player.name(), Widgets.parseColor(player.color()), false);
         showMenu();
-        Background.run(account::progress, this::mergeCloudProgress, this::handleCloudError);
+        Background.run(account::progress, cloud -> {
+            if (player.equals(account.current())) {   // cevap gelene kadar oyuncu değişmiş olabilir
+                mergeCloudProgress(cloud);
+            }
+        }, this::handleCloudError);
     }
 
     private void startAsGuest() {
@@ -155,14 +163,14 @@ public class MainFrame extends JFrame implements MenuPanel.Listener {
         for (LevelStars row : cloud) {
             progress.mergeBest(row.gameId(), row.level(), row.stars());
         }
-        progress.saveNow();
+        progress.save();
         menuPanel.refresh();
     }
 
     /** Sonucu veritabanına arka planda yazar; internet yoksa sonuç bu bilgisayarda yine de kayıtlıdır. */
     private void sendResult(BrainGame game, int level, int stars, long durationMs) {
-        if (account.isGuest() || !game.isAvailable()) {
-            return;   // misafirin ve yapım aşamasındaki oyunların sonucu gönderilmez
+        if (account.isGuest()) {
+            return;   // misafirin sonucu yalnızca bu bilgisayarda kalır
         }
         String id = game.getId();
         int score = game.getScore();

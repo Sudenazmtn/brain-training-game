@@ -4,19 +4,23 @@ import braintraining.core.BrainGame;
 import braintraining.core.TonePlayer;
 import braintraining.games.maze.LevelSettings.Preview;
 import braintraining.games.maze.LevelSettings.Walls;
+import braintraining.ui.DrawUtils;
 import braintraining.ui.StarIcon;
+import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
+
+import static braintraining.ui.DrawUtils.drawCentered;
 
 /**
  * Gizli Labirent (Yön bulma)
@@ -75,10 +79,9 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     private final JButton actionButton = new JButton("Hazırım (Boşluk)");
 
     private final Timer tickTimer = new Timer(TICK_MS, e -> tick());
-    private final Timer betweenTimer = oneShot(BETWEEN_MAZES_MS, e -> afterMaze());
-    private final Timer finishTimer = oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
+    private final Timer betweenTimer = SwingUtils.oneShot(BETWEEN_MAZES_MS, e -> afterMaze());
+    private final Timer finishTimer = SwingUtils.oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
 
-    private int level = 1;
     private LevelSettings settings = LevelSettings.forLevel(1);
     private Phase phase = Phase.FINISHED;
 
@@ -231,7 +234,6 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     @Override
     public void start(int level) {
         stop();
-        this.level = level;
         settings = LevelSettings.forLevel(level);
         tones.preload(TonePlayer.noteCount());
         livesLeft = settings.lives();
@@ -615,33 +617,10 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         };
         for (int[] key : keys) {
             final int direction = key[1];
-            bindKey(key[0], "move" + key[0], () -> moveOnScreen(direction));
+            SwingUtils.bindKey(this, key[0], () -> moveOnScreen(direction));
         }
-        bindKey(KeyEvent.VK_SPACE, "ready", this::ready);
-        bindKey(KeyEvent.VK_H, "hint", this::showHint);
-    }
-
-    private void bindKey(int keyCode, String name, Runnable action) {
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(keyCode, 0), name);
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
-    }
-
-    private static Timer oneShot(int delayMs, ActionListener action) {
-        Timer timer = new Timer(delayMs, action);
-        timer.setRepeats(false);
-        return timer;
-    }
-
-    private static void drawCentered(Graphics2D g, String text, int cx, int baseline) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
+        SwingUtils.bindKey(this, KeyEvent.VK_SPACE, this::ready);
+        SwingUtils.bindKey(this, KeyEvent.VK_H, this::showHint);
     }
 
     // ------------------------------------------------------------------ çizim alanı
@@ -661,9 +640,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             if (maze == null) {
                 return;
             }
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             if (phase == Phase.FINISHED) {
                 drawResults(g2);
             } else {
@@ -683,7 +660,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             for (int i = 0; i < settings.lives(); i++) {
                 double cx = w - 14 - i * 26;
                 g.setColor(i < livesLeft ? HEART : Theme.STAR_EMPTY);
-                g.fill(heart(cx, 16, 10));
+                g.fill(DrawUtils.heart(cx, 16, 10));
             }
 
             g.setFont(MESSAGE_FONT);
@@ -762,16 +739,16 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             double py = oy + (playerY + 0.5) * cell;
             double r = cell * 0.3;
             grid.setColor(Theme.ACCENT_NAVIGATION);
-            grid.fill(new java.awt.geom.Ellipse2D.Double(px - r, py - r, 2 * r, 2 * r));
+            grid.fill(new Ellipse2D.Double(px - r, py - r, 2 * r, 2 * r));
             grid.setColor(Color.WHITE);
             grid.setStroke(new BasicStroke(2.5f));
-            grid.draw(new java.awt.geom.Ellipse2D.Double(px - r, py - r, 2 * r, 2 * r));
+            grid.draw(new Ellipse2D.Double(px - r, py - r, 2 * r, 2 * r));
             grid.dispose();
         }
 
         private void fillCell(Graphics2D g, int x, int y, double ox, double oy, double cell, Color color) {
             g.setColor(color);
-            g.fill(new java.awt.geom.Rectangle2D.Double(ox + x * cell, oy + y * cell, cell, cell));
+            g.fill(new Rectangle2D.Double(ox + x * cell, oy + y * cell, cell, cell));
         }
 
         /** Her hücrenin kapalı kenarlarını çizer. */
@@ -807,11 +784,11 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             double top = oy + y * cell;
             double right = left + cell;
             double bottom = top + cell;
-            java.awt.geom.Line2D.Double line = switch (dir) {
-                case Maze.UP -> new java.awt.geom.Line2D.Double(left, top, right, top);
-                case Maze.RIGHT -> new java.awt.geom.Line2D.Double(right, top, right, bottom);
-                case Maze.DOWN -> new java.awt.geom.Line2D.Double(left, bottom, right, bottom);
-                default -> new java.awt.geom.Line2D.Double(left, top, left, bottom);
+            Line2D.Double line = switch (dir) {
+                case Maze.UP -> new Line2D.Double(left, top, right, top);
+                case Maze.RIGHT -> new Line2D.Double(right, top, right, bottom);
+                case Maze.DOWN -> new Line2D.Double(left, bottom, right, bottom);
+                default -> new Line2D.Double(left, top, left, bottom);
             };
             g.draw(line);
         }
@@ -821,7 +798,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             g.setColor(GRID_DOT);
             for (int x = 0; x <= maze.size(); x++) {
                 for (int y = 0; y <= maze.size(); y++) {
-                    g.fill(new java.awt.geom.Ellipse2D.Double(ox + x * cell - 2, oy + y * cell - 2, 4, 4));
+                    g.fill(new Ellipse2D.Double(ox + x * cell - 2, oy + y * cell - 2, 4, 4));
                 }
             }
         }
@@ -854,7 +831,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             double poleX = cx - cell * 0.15;
             g.setColor(WALL);
             g.setStroke(new BasicStroke(2.5f));
-            g.draw(new java.awt.geom.Line2D.Double(poleX, cy - h / 2, poleX, cy + h / 2));
+            g.draw(new Line2D.Double(poleX, cy - h / 2, poleX, cy + h / 2));
             Path2D.Double flag = new Path2D.Double();
             flag.moveTo(poleX, cy - h / 2);
             flag.lineTo(poleX + cell * 0.38, cy - h / 2 + h * 0.22);
@@ -862,15 +839,6 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             flag.closePath();
             g.setColor(Theme.SUCCESS);
             g.fill(flag);
-        }
-
-        private Shape heart(double cx, double cy, double r) {
-            Path2D.Double path = new Path2D.Double();
-            path.moveTo(cx, cy + r);
-            path.curveTo(cx - r * 1.4, cy - r * 0.1, cx - r * 0.6, cy - r * 1.2, cx, cy - r * 0.4);
-            path.curveTo(cx + r * 0.6, cy - r * 1.2, cx + r * 1.4, cy - r * 0.1, cx, cy + r);
-            path.closePath();
-            return path;
         }
 
         private void drawResults(Graphics2D g) {
@@ -883,7 +851,9 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
             g.setFont(RESULT_FONT);
             g.setColor(Theme.TEXT);
             drawCentered(g, "Tamamlanan labirent: " + mazesCompleted + " / " + settings.mazes(), cx, y + 42);
-            drawCentered(g, "Duvara çarpma: " + mistakes + (detours > 0 ? "   ·   Yanlış yol: " + detours : "") + "   ·   Hatasız labirent: " + cleanMazes
+            drawCentered(g, "Duvara çarpma: " + mistakes
+                    + (detours > 0 ? "   ·   Yanlış yol: " + detours : "")
+                    + "   ·   Hatasız labirent: " + cleanMazes
                     + (hintsUsed > 0 ? "   ·   İpucu: " + hintsUsed : ""), cx, y + 72);
             g.setColor(Theme.TEXT_MUTED);
             if (mazesCompleted > 0) {

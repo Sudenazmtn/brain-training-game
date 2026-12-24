@@ -45,9 +45,15 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
     private final List<List<Card>> columns = new ArrayList<>();
     private final int[] columnCategory = new int[4];
     private Card hand;
-    private int moves, placed;
-    private boolean playing, finished, dragging;
-    private int dragX, dragY, dragDX, dragDY;
+    private int moves;
+    private int placed;
+    private boolean playing;
+    private boolean finished;
+    private boolean dragging;
+    private int dragX;
+    private int dragY;
+    private int dragDX;
+    private int dragDY;
     private int flashColumn = -1;
     private Color flashColor;
     private Runnable onFinish;
@@ -59,7 +65,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
         repaint();
     });
     private final Timer finishTimer = new Timer(FINISH_DELAY_MS, e -> {
-        if (onFinish != null) onFinish.run();
+        if (onFinish != null) {
+            onFinish.run();
+        }
     });
 
     public CategoryCardsGame() {
@@ -100,7 +108,8 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
 
     @Override
     public String getLevelGoal(int level) {
-        return "Hedef: " + LevelSettings.forLevel(level).itemCount() + " kartı gruplara ayır · 3★: " + LevelSettings.forLevel(level).minMoves() + " hamle";
+        LevelSettings s = LevelSettings.forLevel(level);
+        return "Hedef: " + s.itemCount() + " kartı gruplara ayır · 3★: " + s.minMoves() + " hamle";
     }
 
     @Override
@@ -136,7 +145,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
         hand = null;
         dragging = false;
         columns.clear();
-        for (int i = 0; i < settings.categories(); i++) columns.add(new ArrayList<>());
+        for (int i = 0; i < settings.categories(); i++) {
+            columns.add(new ArrayList<>());
+        }
         Arrays.fill(columnCategory, -1);
         buildDeck();
         updateLabels();
@@ -150,18 +161,29 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
             deck.add(new Card(c, true, settings.names()[c]));
             List<String> items = new ArrayList<>(Arrays.asList(settings.items(c)));
             Collections.shuffle(items, random);
-            for (int i = 0; i < settings.perCategory(); i++) deck.add(new Card(c, false, items.get(i)));
+            for (int i = 0; i < settings.perCategory(); i++) {
+                deck.add(new Card(c, false, items.get(i)));
+            }
         }
         Collections.shuffle(deck, random);
         for (int c = 0; c < settings.categories(); c++) {
-            int nameIndex = -1, first = -1;
+            int nameIndex = -1;
+            int first = -1;
             for (int i = 0; i < deck.size(); i++) {
                 Card card = deck.get(i);
-                if (card.category() != c) continue;
-                if (card.header()) nameIndex = i;
-                if (first < 0) first = i;
+                if (card.category() != c) {
+                    continue;
+                }
+                if (card.header()) {
+                    nameIndex = i;
+                }
+                if (first < 0) {
+                    first = i;
+                }
             }
-            if (nameIndex > first) Collections.swap(deck, nameIndex, first);
+            if (nameIndex > first) {
+                Collections.swap(deck, nameIndex, first);
+            }
         }
     }
 
@@ -181,7 +203,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
         moves++;
         boolean ok = hand.header() ? columnCategory[column] == -1 : columnCategory[column] == hand.category();
         if (ok) {
-            if (hand.header()) columnCategory[column] = hand.category();
+            if (hand.header()) {
+                columnCategory[column] = hand.category();
+            }
             columns.get(column).add(hand);
             hand = null;
             placed++;
@@ -205,7 +229,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
             MouseAdapter mouse = new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) {
-                    if (!playing || !SwingUtilities.isLeftMouseButton(e)) return;
+                    if (!playing || !SwingUtilities.isLeftMouseButton(e)) {
+                        return;
+                    }
                     Point p = e.getPoint();
                     if (hand == null) {
                         if (!deck.isEmpty() && deckRect().contains(p)) {
@@ -225,7 +251,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
 
                 @Override
                 public void mouseDragged(MouseEvent e) {
-                    if (!dragging) return;
+                    if (!dragging) {
+                        return;
+                    }
                     dragX = e.getX() - dragDX;
                     dragY = e.getY() - dragDY;
                     repaint();
@@ -233,7 +261,9 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
 
                 @Override
                 public void mouseReleased(MouseEvent e) {
-                    if (!dragging) return;
+                    if (!dragging) {
+                        return;
+                    }
                     dragging = false;
                     for (int i = 0; i < columns.size(); i++) {
                         if (columnRect(i).contains(e.getPoint())) {
@@ -273,8 +303,11 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
 
         private Rectangle cardRect(int column, int index) {
             Rectangle col = columnRect(column);
-            int x = col.x + 6, w = col.width - 12;
-            if (index == 0) return new Rectangle(x, col.y + 8, w, HEADER_H);
+            int x = col.x + 6;
+            int w = col.width - 12;
+            if (index == 0) {
+                return new Rectangle(x, col.y + 8, w, HEADER_H);
+            }
             int itemH = Math.max(18, Math.min(32, (col.height - HEADER_H - 26) / settings.perCategory() - 4));
             return new Rectangle(x, col.y + 8 + HEADER_H + 6 + (index - 1) * (itemH + 4), w, itemH);
         }

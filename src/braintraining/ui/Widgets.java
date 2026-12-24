@@ -1,20 +1,20 @@
 package braintraining.ui;
 
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
+import java.awt.Insets;
+import java.awt.LayoutManager;
+import java.awt.geom.RoundRectangle2D;
+import java.time.Duration;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.AbstractBorder;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Font;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Insets;
-import java.awt.LayoutManager;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
-import java.time.Duration;
 
 /**
  * Profil, istatistik ve sıralama ekranlarının ortak küçük parçaları:
@@ -34,8 +34,12 @@ final class Widgets {
 
     /** Harf aralığı açık, büyük harfli küçük etiket ("HAFIZA" gibi). */
     static JLabel caps(String text, Color color) {
+        return caps(text, 11, color);
+    }
+
+    static JLabel caps(String text, int size, Color color) {
         JLabel label = new JLabel(Theme.caps(text));
-        label.setFont(Theme.capsFont(11));
+        label.setFont(Theme.capsFont(size));
         label.setForeground(color);
         return label;
     }
@@ -62,7 +66,7 @@ final class Widgets {
         title.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.BORDER),
                 BorderFactory.createEmptyBorder(0, 0, 8, 0)));
-        title.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, title.getPreferredSize().height));
+        title.setMaximumSize(new Dimension(Integer.MAX_VALUE, title.getPreferredSize().height));
         return title;
     }
 
@@ -99,8 +103,7 @@ final class Widgets {
     static final class FieldBorder extends AbstractBorder {
         @Override
         public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             g2.setColor(c.hasFocus() ? Theme.TEXT : Theme.BORDER_STRONG);
             g2.draw(new RoundRectangle2D.Double(x + 0.5, y + 0.5, width - 1.5, height - 1.5, 12, 12));
             g2.dispose();

@@ -38,14 +38,6 @@ public interface BrainGame {
         return getClass().getSimpleName();
     }
 
-    /**
-     * Oyun oynanabilir durumda mı? Yapım aşamasındaki oyunlar menüde soluk ve
-     * "Yakında" etiketiyle gösterilir.
-     */
-    default boolean isAvailable() {
-        return true;
-    }
-
     /** Oyunun kaç seviyesi olduğu. */
     default int getLevelCount() {
         return DEFAULT_LEVEL_COUNT;

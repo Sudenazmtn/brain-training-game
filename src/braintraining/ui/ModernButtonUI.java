@@ -1,5 +1,12 @@
 package braintraining.ui;
 
+import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.Graphics;
+import java.awt.Rectangle;
+import java.awt.geom.RoundRectangle2D;
 import javax.swing.AbstractButton;
 import javax.swing.ButtonModel;
 import javax.swing.JComponent;
@@ -8,14 +15,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.plaf.ComponentUI;
 import javax.swing.plaf.UIResource;
 import javax.swing.plaf.basic.BasicButtonUI;
-import java.awt.Color;
-import java.awt.Cursor;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.awt.RenderingHints;
-import java.awt.geom.RoundRectangle2D;
+import javax.swing.plaf.basic.BasicHTML;
+import javax.swing.text.View;
 
 /**
  * Uygulamadaki bütün butonların görünümü: yuvarlak köşeli, düz renkli, gölgesiz.
@@ -75,9 +76,7 @@ public class ModernButtonUI extends BasicButtonUI {
     public void paint(Graphics g, JComponent component) {
         AbstractButton button = (AbstractButton) component;
         ButtonModel model = button.getModel();
-        Graphics2D g2 = (Graphics2D) g.create();
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        Graphics2D g2 = DrawUtils.prepare(g);
 
         boolean dark = Boolean.TRUE.equals(button.getClientProperty(PRIMARY_KEY)) || model.isSelected();
         boolean enabled = model.isEnabled();
@@ -133,8 +132,8 @@ public class ModernButtonUI extends BasicButtonUI {
             button.getIcon().paintIcon(button, g, iconRect.x, iconRect.y);
         }
         if (text != null && !text.isEmpty()) {
-            if (button.getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey) instanceof
-                    javax.swing.text.View html) {
+            if (button.getClientProperty(BasicHTML.propertyKey) instanceof
+                    View html) {
                 html.paint(g, textRect);
             } else {
                 g.setFont(button.getFont());

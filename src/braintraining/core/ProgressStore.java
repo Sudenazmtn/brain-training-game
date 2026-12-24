@@ -71,11 +71,6 @@ public class ProgressStore {
         }
     }
 
-    /** {@link #mergeBest} ile yapılan değişiklikleri dosyaya yazar. */
-    public void saveNow() {
-        save();
-    }
-
     private static Path defaultFile() {
         String custom = System.getProperty(FILE_PROPERTY);
         if (custom != null && !custom.isBlank()) {
@@ -143,7 +138,8 @@ public class ProgressStore {
         }
     }
 
-    private void save() {
+    /** Kaydı dosyaya yazar ({@link #mergeBest} değişikliklerinden sonra çağrılır). */
+    public void save() {
         try {
             Files.createDirectories(file.getParent());
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {

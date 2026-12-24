@@ -32,9 +32,15 @@ record LevelSettings(int count, int targetSeconds) {
     /** Hedef sürenin en çok %80'inde bitirene 3, %90'ında 2, hedefin içinde bitirene 1 yıldız. */
     int starsFor(long millis) {
         double ratio = millis / (targetSeconds * 1000.0);
-        if (ratio <= 0.80) return 3;
-        if (ratio <= 0.90) return 2;
-        if (ratio <= 1.00) return 1;
+        if (ratio <= 0.80) {
+            return 3;
+        }
+        if (ratio <= 0.90) {
+            return 2;
+        }
+        if (ratio <= 1.00) {
+            return 1;
+        }
         return 0;
     }
 }

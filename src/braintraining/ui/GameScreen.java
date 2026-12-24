@@ -1,13 +1,16 @@
 package braintraining.ui;
 
+import static braintraining.ui.DrawUtils.drawCentered;
+import static braintraining.ui.Widgets.caps;
+import static braintraining.ui.Widgets.centered;
+import static braintraining.ui.Widgets.label;
+
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
-
+import java.awt.*;
+import java.awt.event.KeyEvent;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
 
 /**
  * Bir oyunun bir seviyesini baştan sona gösteren ekran.
@@ -73,8 +76,8 @@ public class GameScreen extends JPanel {
         add(createToolbar(backLabel, headerText), BorderLayout.NORTH);
         add(cards, BorderLayout.CENTER);
 
-        bindKey(KeyEvent.VK_ENTER, "primary", this::handleEnter);
-        bindKey(KeyEvent.VK_ESCAPE, "exit", this::requestExit);
+        SwingUtils.bindKey(this, KeyEvent.VK_ENTER, this::handleEnter);
+        SwingUtils.bindKey(this, KeyEvent.VK_ESCAPE, this::requestExit);
     }
 
     /** Oyun kendiliğinden bittiğinde pencere bunu çağırır; artık çıkışta onay sorulmaz. */
@@ -138,13 +141,18 @@ public class GameScreen extends JPanel {
     }
 
     private void requestExit() {
-        if (inProgress && !confirmExit()) {
-            return;
+        if (inProgress && (!confirmExit() || !inProgress)) {
+            return;   // vazgeçti ya da onay penceresi açıkken oyun bitti: sonuç kartı kalsın
         }
+        abort();
+        onExit.run();
+    }
+
+    /** Oyunu ve geri sayımı sonuç kaydetmeden durdurur. */
+    public void abort() {
         countdownTimer.stop();
         game.stop();
         inProgress = false;
-        onExit.run();
     }
 
     private boolean confirmExit() {
@@ -175,7 +183,7 @@ public class GameScreen extends JPanel {
             box.add(Box.createVerticalStrut(16));
         }
 
-        box.add(centered(caps(game.getSkill() + " · Seviye " + level, game.getAccentColor())));
+        box.add(centered(caps(game.getSkill() + " · Seviye " + level, 12, game.getAccentColor())));
         box.add(Box.createVerticalStrut(6));
         box.add(centered(label(game.getTitle(), Font.BOLD, 28, Theme.TEXT)));
 
@@ -206,7 +214,7 @@ public class GameScreen extends JPanel {
         String headline = result.passed()
                 ? "Seviye " + result.level() + " geçildi!"
                 : "Seviye " + result.level() + " geçilemedi";
-        box.add(centered(caps(game.getTitle() + " · " + (result.passed() ? "Tebrikler" : "Bir daha dene"),
+        box.add(centered(caps(game.getTitle() + " · " + (result.passed() ? "Tebrikler" : "Bir daha dene"), 12,
                 result.passed() ? Theme.SUCCESS : Theme.ERROR)));
         box.add(Box.createVerticalStrut(6));
         box.add(centered(label(headline, Font.BOLD, 28, Theme.TEXT)));
@@ -285,43 +293,11 @@ public class GameScreen extends JPanel {
         return button;
     }
 
-    private void bindKey(int keyCode, String name, Runnable action) {
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(keyCode, 0), name);
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
-    }
-
-    private static JLabel label(String text, int style, int size, Color color) {
-        JLabel label = new JLabel(text);
-        label.setFont(Theme.font(style, size));
-        label.setForeground(color);
-        return label;
-    }
-
-    /** Harf aralığı açık, büyük harfli küçük etiket. */
-    private static JLabel caps(String text, Color color) {
-        JLabel label = new JLabel(Theme.caps(text));
-        label.setFont(Theme.capsFont(12));
-        label.setForeground(color);
-        return label;
-    }
-
     private static JLabel htmlLabel(String html, int size) {
         JLabel label = new JLabel("<html><div style='text-align:center; width:300px'>" + html + "</div></html>");
         label.setFont(Theme.font(Font.PLAIN, size));
         label.setForeground(Theme.TEXT);
         return label;
-    }
-
-    private static JComponent centered(JComponent component) {
-        component.setAlignmentX(Component.CENTER_ALIGNMENT);
-        return component;
     }
 
     // ------------------------------------------------------------------ çizim bileşenleri
@@ -354,11 +330,6 @@ public class GameScreen extends JPanel {
             g2.setColor(game.getAccentColor());
             drawCentered(g2, String.valueOf(countdownValue), cx, cy + 40);
         }
-
-        private void drawCentered(Graphics2D g, String text, int cx, int baseline) {
-            FontMetrics fm = g.getFontMetrics();
-            g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
-        }
     }
 
     /** Sonuç kartındaki üç büyük yıldız. */
@@ -377,8 +348,7 @@ public class GameScreen extends JPanel {
 
         @Override
         protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
             StarIcon.paintRow(g2, getWidth() / 2, getHeight() / 2, STAR_SIZE, stars, Stars.MAX, GAP);
             g2.dispose();
         }

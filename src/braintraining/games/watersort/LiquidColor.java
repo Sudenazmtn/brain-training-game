@@ -1,5 +1,6 @@
 package braintraining.games.watersort;
 
+import braintraining.ui.DrawUtils;
 import java.awt.Color;
 import java.awt.Shape;
 import java.awt.geom.Ellipse2D;
@@ -67,7 +68,7 @@ enum LiquidColor {
                 case CROSS:
                     return plus(cx, cy, r, Math.PI / 4);
                 default:
-                    return heart(cx, cy, r);
+                    return DrawUtils.heart(cx, cy, r);
             }
         }
 
@@ -123,15 +124,6 @@ enum LiquidColor {
                     path.lineTo(x, y);
                 }
             }
-            path.closePath();
-            return path;
-        }
-
-        private static Shape heart(double cx, double cy, double r) {
-            Path2D.Double path = new Path2D.Double();
-            path.moveTo(cx, cy + r);
-            path.curveTo(cx - r * 1.4, cy - r * 0.1, cx - r * 0.6, cy - r * 1.2, cx, cy - r * 0.4);
-            path.curveTo(cx + r * 0.6, cy - r * 1.2, cx + r * 1.4, cy - r * 0.1, cx, cy + r);
             path.closePath();
             return path;
         }

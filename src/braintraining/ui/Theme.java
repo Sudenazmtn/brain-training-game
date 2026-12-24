@@ -1,15 +1,16 @@
 package braintraining.ui;
 
-import javax.swing.BorderFactory;
-import javax.swing.UIManager;
-import javax.swing.plaf.FontUIResource;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
 import java.awt.font.TextAttribute;
 import java.io.InputStream;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import javax.swing.BorderFactory;
+import javax.swing.UIManager;
+import javax.swing.plaf.FontUIResource;
 
 /**
  * Uygulama genelinde kullanılan renkler ve yazı tipleri.
@@ -90,7 +91,7 @@ public final class Theme {
 
     /** Türkçe kurallarıyla büyük harfe çevirir (i → İ, ı → I). */
     public static String caps(String text) {
-        return text.toUpperCase(java.util.Locale.forLanguageTag("tr"));
+        return text.toUpperCase(Locale.forLanguageTag("tr"));
     }
 
     /** Butonlarda kullanılan orta kalınlıkta yazı tipi (Inter Medium). */
