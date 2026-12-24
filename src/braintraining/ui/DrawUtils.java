@@ -1,6 +1,7 @@
 package braintraining.ui;
 
 import java.awt.*;
+import java.awt.geom.Path2D;
 
 /** Kendi çizimini yapan bileşenlerin ortak çizim yardımcıları. */
 public final class DrawUtils {
@@ -24,6 +25,21 @@ public final class DrawUtils {
             g.setColor(border);
             g.drawRoundRect(r.x, r.y, r.width - 1, r.height - 1, arc, arc);
         }
+    }
+
+    /** Yazıyı, o anki yazı tipiyle, yatayda verilen noktaya ortalayarak yazar. */
+    public static void drawCentered(Graphics2D g, String text, int centerX, int baseline) {
+        g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, baseline);
+    }
+
+    /** Merkezi ve yarıçapı verilen kalp şekli. */
+    public static Shape heart(double cx, double cy, double r) {
+        Path2D.Double path = new Path2D.Double();
+        path.moveTo(cx, cy + r);
+        path.curveTo(cx - r * 1.4, cy - r * 0.1, cx - r * 0.6, cy - r * 1.2, cx, cy - r * 0.4);
+        path.curveTo(cx + r * 0.6, cy - r * 1.2, cx + r * 1.4, cy - r * 0.1, cx, cy + r);
+        path.closePath();
+        return path;
     }
 
     /** Yazıyı dikdörtgenin tam ortasına yazar. */
