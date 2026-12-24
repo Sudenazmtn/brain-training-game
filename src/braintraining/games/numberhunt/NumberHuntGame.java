@@ -27,8 +27,12 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     private LevelSettings settings = LevelSettings.forLevel(1);
     private int[] numbers = shuffled(settings.count(), new Random());
     private int next = 1;
-    private long startNanos, penaltyMs, finalMs;
-    private boolean playing, running, finished;
+    private long startNanos;
+    private long penaltyMs;
+    private long finalMs;
+    private boolean playing;
+    private boolean running;
+    private boolean finished;
     private int wrongIndex = -1;
     private Runnable onFinish;
 
@@ -38,7 +42,9 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     private final Timer clock = new Timer(100, e -> updateLabels());
     private final Timer flash = new Timer(FLASH_MS, e -> { wrongIndex = -1; repaint(); });
     private final Timer finishTimer = new Timer(FINISH_DELAY_MS, e -> {
-        if (onFinish != null) onFinish.run();
+        if (onFinish != null) {
+            onFinish.run();
+        }
     });
 
     public NumberHuntGame() {
@@ -79,7 +85,8 @@ public class NumberHuntGame extends JPanel implements BrainGame {
 
     @Override
     public String getLevelGoal(int level) {
-        return "Hedef: " + LevelSettings.forLevel(level).targetSeconds() + " sn · 3★: " + format(LevelSettings.forLevel(level).targetSeconds() * 800L);
+        int target = LevelSettings.forLevel(level).targetSeconds();
+        return "Hedef: " + target + " sn · 3★: " + format(target * 800L);
     }
 
     @Override
@@ -114,17 +121,23 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     /** 1..n sayılarını Fisher–Yates algoritmasıyla karıştırır. */
     private static int[] shuffled(int n, Random random) {
         int[] a = new int[n];
-        for (int i = 0; i < n; i++) a[i] = i + 1;
+        for (int i = 0; i < n; i++) {
+            a[i] = i + 1;
+        }
         for (int i = n - 1; i > 0; i--) {
             int j = random.nextInt(i + 1);
-            int tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+            int tmp = a[i];
+            a[i] = a[j];
+            a[j] = tmp;
         }
         return a;
     }
 
     /** Bir kareye tıklandı: sıradaki sayıysa ilerler, değilse süreye ceza eklenir. */
     private void select(int index) {
-        if (!playing || numbers[index] < next) return;
+        if (!playing || numbers[index] < next) {
+            return;
+        }
         if (!running) {
             running = true;
             startNanos = System.nanoTime();
@@ -149,7 +162,9 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     }
 
     private long elapsedMs() {
-        if (finished) return finalMs;
+        if (finished) {
+            return finalMs;
+        }
         return (running ? (System.nanoTime() - startNanos) / 1_000_000 : 0) + penaltyMs;
     }
 
@@ -172,7 +187,9 @@ public class NumberHuntGame extends JPanel implements BrainGame {
             addMouseListener(new MouseAdapter() {
                 @Override
                 public void mousePressed(MouseEvent e) {
-                    if (!SwingUtilities.isLeftMouseButton(e)) return;
+                    if (!SwingUtilities.isLeftMouseButton(e)) {
+                        return;
+                    }
                     for (int i = 0; i < numbers.length; i++) {
                         if (cell(i).contains(e.getPoint())) {
                             select(i);
@@ -184,7 +201,8 @@ public class NumberHuntGame extends JPanel implements BrainGame {
         }
 
         private Rectangle cell(int i) {
-            int n = settings.columns(), rows = settings.rows();
+            int n = settings.columns();
+            int rows = settings.rows();
             int c = Math.min((getWidth() - GAP * (n - 1)) / n, (getHeight() - GAP * (rows - 1)) / rows);
             int x0 = (getWidth() - c * n - GAP * (n - 1)) / 2;
             int y0 = (getHeight() - c * rows - GAP * (rows - 1)) / 2;
@@ -195,7 +213,8 @@ public class NumberHuntGame extends JPanel implements BrainGame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = DrawUtils.prepare(g);
             for (int i = 0; i < numbers.length; i++) {
-                boolean found = numbers[i] < next, wrong = i == wrongIndex;
+                boolean found = numbers[i] < next;
+                boolean wrong = i == wrongIndex;
                 Color fill = found ? Theme.SUCCESS : wrong ? Theme.ERROR : Theme.SURFACE;
                 Rectangle r = cell(i);
                 DrawUtils.roundRect(g2, r, 16, fill, found || wrong ? null : Theme.BORDER);
