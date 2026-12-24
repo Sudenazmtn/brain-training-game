@@ -13,12 +13,12 @@ Built with Java Swing for the YZ 203 Visual Programming course at Erciyes Univer
 | Şekil Döndürme (Shape Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
 | Gizli Labirent (Hidden Maze) | Navigation | Memorize the way out, then walk the maze with the walls hidden |
 
-Each game has numbered levels (15 levels in each finished game). A level is passed by reaching its goal, which unlocks the next level.
+Each game has numbered levels (10 levels in Sayı Avı and Kategori Kartları, 15 in the others). A level is passed by reaching its goal, which unlocks the next level.
 Beating the goal by more earns up to 3 stars. Progress is saved on the computer (`~/.brain-training/`)
 and, for signed-in players, in the online database (see [Player profiles](#player-profiles-and-online-database)).
 
 Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
-"Daily training" plays every game at its highest unlocked level.
+"Daily training" plays every game at its highest unlocked level and ends with a summary: score, stars, best score and new records.
 
 ### Levels
 
@@ -36,6 +36,23 @@ Before each level a short "how to play" card is shown, followed by a 3-2-1 count
 
 Before a sound-only level, every pad's note is played once so the player can learn them.
 If the computer has no sound device, sound-only levels fall back to lighting the pads.
+
+**Sayı Avı (Number Hunt)**: 10 levels. Click the shuffled numbers in order, starting from 1. The clock starts with the first click; a wrong click adds 2 seconds.
+
+| Levels | Numbers | Target time |
+|---|---|---|
+| 1–3 | 9 (3×3) | 15, 12, 10 s |
+| 4–6 | 16 (4×4) | 18, 15, 12 s |
+| 7–8 | 25 (5×5) | 35, 30 s |
+| 9–10 | 36 (6×6) | 55, 48 s |
+
+Stars: within 80% of the target time = 3, within 90% = 2, within the target = 1.
+
+**Kategori Kartları (Category Cards)**: 10 levels. Draw a card from the deck and drag it to its group. A group card opens a new group; word cards go under their own group. Levels grow from 3 groups with 3 words to 4 groups with 7 words.
+
+Drawing a card and dropping a card (even on a wrong group) are one move each.
+
+Stars: fewest possible moves = 3, up to 2 extra moves = 2, more = 1.
 
 **Renk Tuzağı (Color Trap)**: 15 levels. In 30 seconds, reach the goal with at least 80% accuracy.
 Every round shows two pieces of information that conflict, and the player must focus on the right one.
@@ -211,6 +228,7 @@ src/braintraining/
 ├── core/
 │   ├── BrainGame.java         interface every game implements
 │   ├── ProgressStore.java     saves stars per level to a file
+│   ├── ScoreBoard.java        saves the best score per level to a file
 │   ├── Stars.java             shared rule: score vs. goal → 0-3 stars
 │   ├── TonePlayer.java        generates and plays notes (no sound files needed)
 │   └── Difficulty.java        helper: level number → easy / medium / hard
@@ -225,6 +243,8 @@ src/braintraining/
 │   ├── StatsPanel.java        player statistics
 │   ├── LeaderboardPanel.java  leaderboard for all players
 │   ├── Background.java        runs network calls without freezing the window
+│   ├── ResultPanel.java       summary at the end of daily training
+│   ├── DrawUtils.java         shared drawing helpers
 │   ├── RoundedPanel.java      white card with rounded corners
 │   ├── ModernButtonUI.java    look of every button (rounded, flat)
 │   ├── Theme.java             shared colors and fonts
@@ -237,6 +257,12 @@ src/braintraining/
 │   └── CloudException.java    error with a message for the player
 └── games/
     ├── ComingSoonGame.java    placeholder for games still in progress
+    ├── numberhunt/
+    │   ├── NumberHuntGame.java
+    │   └── LevelSettings.java
+    ├── categorycards/
+    │   ├── CategoryCardsGame.java
+    │   └── LevelSettings.java
     ├── colorsequence/
     │   ├── ColorSequenceGame.java
     │   └── LevelSettings.java
@@ -265,7 +291,7 @@ src/braintraining/
 1. Create a class that implements `BrainGame`.
 2. Use the level number in `start(int level)` to set up the game. `Difficulty.forLevel(level)` can be used as a quick start.
 3. Override `getStars()` (for example with `Stars.forScore(score, goal)`) and `getLevelGoal(level)`.
-4. Replace the matching `ComingSoonGame` entry in `Main.java`.
+4. Add it to the `games` array in `Main.java`.
 
 ## Team
 

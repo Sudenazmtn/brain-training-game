@@ -85,6 +85,14 @@ public interface BrainGame {
         return 1;
     }
 
+    /**
+     * Bu oyunda düşük puan mı daha iyi? Süre ya da hamle sayan oyunlar {@code true} döndürür.
+     * En iyi skoru bulurken kullanılır (bkz. {@link ScoreBoard}).
+     */
+    default boolean isLowerScoreBetter() {
+        return false;
+    }
+
     /** Oyun kendiliğinden bittiğinde çağrılacak kod (callback). */
     void setOnFinish(Runnable onFinish);
 }
