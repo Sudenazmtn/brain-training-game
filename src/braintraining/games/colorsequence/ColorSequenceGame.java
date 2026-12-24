@@ -3,16 +3,14 @@ package braintraining.games.colorsequence;
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
 import braintraining.core.TonePlayer;
+import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
-
-import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Random;
+import javax.swing.*;
 
 /**
  * Renk Sırası (Hafıza)
@@ -78,9 +76,9 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
 
     private final Timer previewTimer = new Timer(PREVIEW_STEP_MS, e -> previewStep());
     private final Timer showTimer = new Timer(0, e -> showNextStep());
-    private final Timer flashTimer = oneShotTimer(FLASH_MS, e -> setLitPad(NO_PAD));
-    private final Timer nextRoundTimer = oneShotTimer(NEXT_ROUND_DELAY_MS, e -> startNextRound());
-    private final Timer finishTimer = oneShotTimer(GAME_OVER_DELAY_MS, e -> notifyFinished());
+    private final Timer flashTimer = SwingUtils.oneShot(FLASH_MS, e -> setLitPad(NO_PAD));
+    private final Timer nextRoundTimer = SwingUtils.oneShot(NEXT_ROUND_DELAY_MS, e -> startNextRound());
+    private final Timer finishTimer = SwingUtils.oneShot(GAME_OVER_DELAY_MS, e -> notifyFinished());
 
     private LevelSettings settings = LevelSettings.forLevel(1);
     private Phase phase = Phase.GAME_OVER;
@@ -88,6 +86,7 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     private int showIndex;
     private int previewIndex;
     private int inputIndex;
+    private boolean soundOn = true;     // oyuncunun M tuşuyla seçtiği ses ayarı
     private boolean stepOn;             // gösterimde şu an bir nota/kare çalıyor mu
     private int litPad = NO_PAD;
     private int wrongPad = NO_PAD;      // oyunu bitiren yanlış tıklama
@@ -162,6 +161,7 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     public void start(int level) {
         stop();
         settings = LevelSettings.forLevel(level);
+        tones.setMuted(!soundOn && !settings.soundOnly());   // sadece-ses seviyesi hep sesli oynanır
         tones.preload(settings.padCount());
         length = 0;
         score = 0;
@@ -348,7 +348,8 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
         if (settings.soundOnly()) {
             return;   // bu seviyeler sessiz oynanamaz
         }
-        tones.setMuted(!tones.isMuted());
+        soundOn = !soundOn;
+        tones.setMuted(!soundOn);
         repaint();
     }
 
@@ -399,27 +400,12 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
 
     /** 1-9 tuşları ekrandaki yerleri seçer; M sesi açıp kapatır. */
     private void bindKeys() {
-        InputMap inputMap = getInputMap(WHEN_IN_FOCUSED_WINDOW);
-        for (int slot = 0; slot < MAX_PADS; slot++) {
-            String name = "slot" + slot;
-            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_1 + slot, 0), name);
-            inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_NUMPAD1 + slot, 0), name);
-            final int selected = slot;
-            bindAction(name, () -> handleSlot(selected));
+        for (int i = 0; i < MAX_PADS; i++) {
+            final int slot = i;
+            SwingUtils.bindKey(this, KeyEvent.VK_1 + i, () -> handleSlot(slot));
+            SwingUtils.bindKey(this, KeyEvent.VK_NUMPAD1 + i, () -> handleSlot(slot));
         }
-        inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "toggleSound");
-        bindAction("toggleSound", this::toggleSound);
-    }
-
-    private void bindAction(String name, Runnable action) {
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
+        SwingUtils.bindKey(this, KeyEvent.VK_M, this::toggleSound);
     }
 
     // ------------------------------------------------------------------ çizim
@@ -452,7 +438,7 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     private void drawMessage(Graphics2D g) {
         g.setFont(MESSAGE_FONT);
         g.setColor(switch (phase) {
-            case GAME_OVER -> Theme.ERROR;
+            case GAME_OVER -> wrongPad == NO_PAD ? Theme.SUCCESS : Theme.ERROR;
             case ROUND_COMPLETE -> Theme.SUCCESS;
             default -> Theme.TEXT;
         });
@@ -538,10 +524,4 @@ public class ColorSequenceGame extends JPanel implements BrainGame {
     }
 
     // ------------------------------------------------------------------ yardımcılar
-
-    private static Timer oneShotTimer(int delayMs, ActionListener action) {
-        Timer timer = new Timer(delayMs, action);
-        timer.setRepeats(false);
-        return timer;
-    }
 }

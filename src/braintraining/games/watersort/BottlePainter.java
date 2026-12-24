@@ -1,13 +1,17 @@
 package braintraining.games.watersort;
 
 import braintraining.ui.Theme;
-
 import java.awt.*;
 import java.awt.geom.Area;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.QuadCurve2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.util.ArrayList;
+import java.util.List;
+
+import static braintraining.ui.DrawUtils.drawCentered;
 
 /**
  * Şişeleri, sıvı katmanlarını, ipucu okunu, dökülen sıvı akışını ve oyun sonu
@@ -164,7 +168,7 @@ final class BottlePainter {
         double angle = Math.atan2(y2 - controlY, x2 - (x1 + x2) / 2);
         for (double side : new double[] {-0.5, 0.5}) {
             double a = angle + Math.PI + side;
-            g.draw(new java.awt.geom.Line2D.Double(x2, y2, x2 + 14 * Math.cos(a), y2 + 14 * Math.sin(a)));
+            g.draw(new Line2D.Double(x2, y2, x2 + 14 * Math.cos(a), y2 + 14 * Math.sin(a)));
         }
     }
 
@@ -212,15 +216,10 @@ final class BottlePainter {
         drawCentered(g, "Devam etmek için tıkla", cx, y + height - 14);
     }
 
-    private static void drawCentered(Graphics2D g, String text, int cx, int baseline) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(text, cx - fm.stringWidth(text) / 2, baseline);
-    }
-
     /** Uzun bir cümleyi verilen genişliğe sığacak satırlara böler. */
-    private static java.util.List<String> wrap(Graphics2D g, String text, int maxWidth) {
+    private static List<String> wrap(Graphics2D g, String text, int maxWidth) {
         FontMetrics fm = g.getFontMetrics();
-        java.util.List<String> lines = new java.util.ArrayList<>();
+        List<String> lines = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split(" ")) {
             String candidate = line.length() == 0 ? word : line + " " + word;

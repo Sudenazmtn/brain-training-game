@@ -4,12 +4,10 @@ import braintraining.core.BrainGame;
 import braintraining.core.TonePlayer;
 import braintraining.games.watersort.BottlePainter.Pouring;
 import braintraining.games.watersort.PuzzleSolver.Pour;
+import braintraining.ui.DrawUtils;
+import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
-
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
@@ -22,6 +20,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 
 /**
  * Şişe Bulmacası (Planlama)
@@ -79,8 +79,8 @@ public class WaterSortGame extends JPanel implements BrainGame {
     private final JToggleButton soundToggle = new JToggleButton("Ses");
 
     private final Timer animationTimer = new Timer(15, e -> stepAnimation());
-    private final Timer finishTimer = oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
-    private final Timer hintTimer = oneShot(HINT_SHOW_MS, e -> clearHint());
+    private final Timer finishTimer = SwingUtils.oneShot(RESULT_DISPLAY_MS, e -> notifyFinished());
+    private final Timer hintTimer = SwingUtils.oneShot(HINT_SHOW_MS, e -> clearHint());
     private final Timer demoTimer = new Timer(DEMO_STEP_MS, e -> demoStep());
 
     private int level = 1;
@@ -360,6 +360,7 @@ public class WaterSortGame extends JPanel implements BrainGame {
         }
         finishAnimation();
         clearHint();
+        cancelDrag();
         Move move = history.pop();
         int before = puzzle.getSize(move.from());
         puzzle.undoPour(move.from(), move.to(), move.amount());
@@ -436,6 +437,7 @@ public class WaterSortGame extends JPanel implements BrainGame {
             return;
         }
         finishAnimation();
+        cancelDrag();
         List<Pour> solution = PuzzleSolver.findSolution(puzzle.copy(), settings.colors());
         if (solution == null) {
             tones.playError();
@@ -644,24 +646,12 @@ public class WaterSortGame extends JPanel implements BrainGame {
     // ------------------------------------------------------------------ klavye ve yardımcılar
 
     private void bindKeys() {
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), "undo", this::undo);
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_U, 0), "undoKey", this::undo);
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_R, 0), "restart", this::restart);
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_H, 0), "hint", this::showHint);
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_C, 0), "symbols", () -> setSymbols(!symbolsOn));
-        bindKey(KeyStroke.getKeyStroke(KeyEvent.VK_M, 0), "sound", () -> setSound(!soundOn));
-    }
-
-    private void bindKey(KeyStroke key, String name, Runnable action) {
-        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(key, name);
-        getActionMap().put(name, new AbstractAction() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isShowing()) {
-                    action.run();
-                }
-            }
-        });
+        SwingUtils.bindKey(this, KeyStroke.getKeyStroke(KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK), this::undo);
+        SwingUtils.bindKey(this, KeyEvent.VK_U, this::undo);
+        SwingUtils.bindKey(this, KeyEvent.VK_R, this::restart);
+        SwingUtils.bindKey(this, KeyEvent.VK_H, this::showHint);
+        SwingUtils.bindKey(this, KeyEvent.VK_C, () -> setSymbols(!symbolsOn));
+        SwingUtils.bindKey(this, KeyEvent.VK_M, () -> setSound(!soundOn));
     }
 
     private static JButton button(String text) {
@@ -671,13 +661,11 @@ public class WaterSortGame extends JPanel implements BrainGame {
         return button;
     }
 
-    private static Timer oneShot(int delayMs, java.awt.event.ActionListener action) {
-        Timer timer = new Timer(delayMs, action);
-        timer.setRepeats(false);
-        return timer;
-    }
-
+    /** Süren sürüklemeyi bırakır; şişe yerine döner. */
     private void cancelDrag() {
+        if (dragging) {
+            selected = -1;
+        }
         dragging = false;
         pressedBottle = -1;
     }
@@ -804,9 +792,7 @@ public class WaterSortGame extends JPanel implements BrainGame {
             if (puzzle == null) {
                 return;
             }
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            Graphics2D g2 = DrawUtils.prepare(g);
 
             Rectangle[] rects = layoutBottles();
             Move animation = animatedMove;
