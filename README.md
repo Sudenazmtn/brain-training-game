@@ -1,28 +1,206 @@
 # Brain Training Game (Beyin Antrenmanı)
 
-A brain training game with seven mini-games for memory, attention, focus, logic, planning, spatial thinking and navigation.
-Built with Java Swing for the YZ 203 Visual Programming course at Erciyes University.
+A brain training game with **seven mini-games** for memory, attention, focus, logic, planning, spatial thinking and navigation.
+Built with **Java Swing** for the YZ 203 Visual Programming course at Erciyes University.
 
-| Game | Skill | Idea |
-|---|---|---|
-| Renk Sırası (Color Sequence) | Memory | Repeat a growing sequence of flashing colors |
-| Renk Tuzağı (Color Trap) | Attention | Two clues conflict (ink vs word, arrow vs word...); pick the right one |
-| Sayı Avı (Number Hunt) | Focus | Click shuffled numbers in order as fast as you can |
-| Kategori Kartları (Category Cards) | Logic | Draw cards and group them into the right categories |
-| Şişe Bulmacası (Bottle Puzzle) | Planning | Pour colored liquids between bottles until every bottle has one color |
-| Şekil Döndürme (Shape Rotation) | Spatial thinking | Is the shape the same as the example, only rotated, or its mirror image? |
-| Gizli Labirent (Hidden Maze) | Navigation | Memorize the way out, then walk the maze with the walls hidden |
+**[▶ Play it in your browser](https://beyin-antrenmani-oyun.netlify.app)** (no installation needed)
 
-Each game has numbered levels (10 levels in Sayı Avı and Kategori Kartları, 15 in the others). A level is passed by reaching its goal, which unlocks the next level.
-Beating the goal by more earns up to 3 stars. Progress is saved on the computer (`~/.brain-training/`)
-and, for signed-in players, in the online database (see [Player profiles](#player-profiles-and-online-database)).
+<p align="center">
+<img src="docs/images/menu.png" alt="Main menu with the seven games" width="420">
+</p>
 
-Before each level a short "how to play" card is shown, followed by a 3-2-1 countdown.
-"Daily training" plays every game at its highest unlocked level and ends with a summary: score, stars, best score and new records.
+## Features
 
-### Levels
+- **7 games, 95 levels**: every level has a goal and gives up to 3 stars
+- **Player profiles**: sign up with a name and a password, your progress follows you to other computers
+- **Online database**: every result of a signed-in player is saved
+- **Statistics and leaderboard**: see your progress and compare it with other players
+- **Daily training**: plays all games in a row and ends with a summary
+- **Works on the desktop and in the browser** with the same Java code
 
-**Renk Sırası (Color Sequence)**: 15 levels. Each pad plays its own note (Do, Re, Mi, ...), so the game trains both visual and auditory memory.
+**Contents:** [Games](#games) · [Player profiles](#player-profiles-and-online-database) · [Controls](#controls) · [Play online](#play-online) · [Running](#running) · [Levels in detail](#levels-in-detail) · [Project structure](#project-structure) · [Team](#team)
+
+## Games
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/color-sequence.png" alt="Renk Sırası (Color Sequence)" width="260"><br>
+<b>Renk Sırası (Color Sequence)</b><br>
+<i>Memory</i><br>
+Repeat a growing sequence of flashing colors and notes
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/color-trap.png" alt="Renk Tuzağı (Color Trap)" width="260"><br>
+<b>Renk Tuzağı (Color Trap)</b><br>
+<i>Attention</i><br>
+Two clues conflict, for example ink and word. Pick the right one
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/number-hunt.png" alt="Sayı Avı (Number Hunt)" width="260"><br>
+<b>Sayı Avı (Number Hunt)</b><br>
+<i>Focus</i><br>
+Click the shuffled numbers in order as fast as you can
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/category-cards.png" alt="Kategori Kartları (Category Cards)" width="260"><br>
+<b>Kategori Kartları (Category Cards)</b><br>
+<i>Logic</i><br>
+Draw cards and put them into the right groups
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/bottle-puzzle.png" alt="Şişe Bulmacası (Bottle Puzzle)" width="260"><br>
+<b>Şişe Bulmacası (Bottle Puzzle)</b><br>
+<i>Planning</i><br>
+Pour the liquids until every bottle has one color
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/shape-rotation.png" alt="Şekil Döndürme (Shape Rotation)" width="260"><br>
+<b>Şekil Döndürme (Shape Rotation)</b><br>
+<i>Spatial thinking</i><br>
+Same shape, only rotated, or its mirror image?
+</td>
+</tr>
+<tr>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/hidden-maze.png" alt="Gizli Labirent (Hidden Maze)" width="260"><br>
+<b>Gizli Labirent (Hidden Maze)</b><br>
+<i>Navigation</i><br>
+Memorize the way out, then walk it with the walls hidden
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/hidden-maze-hint.png" alt="Maze hint" width="260"><br>
+<b>Maze hint</b><br>
+<i>H key</i><br>
+Forgot the way? See the next 2 steps
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/levels.png" alt="Level map" width="260"><br>
+<b>Level map</b><br>
+<i>All games</i><br>
+Pass a level to open the next one and collect up to 3 stars
+</td>
+</tr>
+</table>
+
+Each game has numbered levels (10 levels in Sayı Avı and Kategori Kartları, 15 in the others). A short "how to play" card
+and a 3-2-1 countdown come before each level. "Daily training" plays every game at its highest unlocked level
+and ends with a summary: score, stars, best score and new records.
+
+## Player profiles and online database
+
+When the game starts, the player signs in with a **name and a password**, creates a new profile
+(name, password of at least 6 characters, color), or plays as a **guest**.
+
+<table>
+<tr>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/sign-in.png" alt="Sign up / sign in" width="260"><br>
+<b>Sign up / sign in</b><br>
+Create a profile, sign in or play as a guest
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/statistics.png" alt="Statistics" width="260"><br>
+<b>Statistics</b><br>
+Stars, play time and progress in every game
+</td>
+<td align="center" valign="top" width="33%">
+<img src="docs/images/leaderboard.png" alt="Leaderboard" width="260"><br>
+<b>Leaderboard</b><br>
+All players, for all games or one game
+</td>
+</tr>
+</table>
+
+<sub>The players in these pictures are sample data.</sub>
+
+- Every finished level is saved online: game, level, score, stars, time played and date.
+- **Statistics** screen: total stars, number of levels played, total time, progress per game, last plays.
+- **Leaderboard**: all players, for all games or one game. Ranked by the sum of the best stars of each level,
+  then by the highest level passed, then by the shorter total time.
+- Stars and unlocked levels follow the player: signing in on another computer brings them back.
+- Guests have no account; their progress stays only on that computer / browser.
+- Progress is also saved on the computer (`~/.brain-training/`), so the game works without internet.
+
+### How it works
+
+```
+Swing screens  →  Account  →  CloudApi  →  HTTPS  →  Supabase functions  →  tables
+```
+
+The database is [Supabase](https://supabase.com) (PostgreSQL). The schema is in [`database/schema.sql`](database/schema.sql):
+
+| Table | Contents |
+|---|---|
+| `players` | name, password (hashed with bcrypt), color |
+| `sessions` | sign-in tokens |
+| `plays` | one row per finished level: game, level, score, stars, duration, date |
+
+The tables are in a private schema. The game cannot read or write them directly; it can only call
+database functions (`register_player`, `login_player`, `record_play`, `get_progress`, `get_player_stats`,
+`get_recent_plays`, `get_leaderboard`). These functions check the session token, so nobody can save
+a score in another player's name. After 5 wrong passwords a profile is locked for 5 minutes.
+Error messages say exactly what is wrong: no profile with this name, wrong password (with tries left),
+name already taken, password too short, passwords do not match.
+
+The game calls the functions over HTTPS (`braintraining.data.CloudApi`); in the browser CheerpJ sends the
+same request with the browser's `fetch`.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| Enter | Start the level / go to the next level from the result card |
+| 1–9 | Pick a pad (Renk Sırası) or an answer (Renk Tuzağı) |
+| Arrow keys | Answer in Direction, Position and Size modes (Renk Tuzağı) |
+| U / Ctrl+Z | Undo a pour (Şişe Bulmacası) |
+| R | Restart the level (Şişe Bulmacası) |
+| H | Hint (Şişe Bulmacası, Gizli Labirent) |
+| C | Symbols / color-blind mode (Şişe Bulmacası) |
+| M | Sound on/off (Renk Sırası, Şişe Bulmacası) |
+| ← / → | Same / Mirror (Şekil Döndürme) |
+| Arrow keys / W A S D | Walk (Gizli Labirent) |
+| Space | Done memorizing, start walking / close the hint (Gizli Labirent) |
+| Esc | Go back (asks for confirmation during a game) |
+
+## Play online
+
+- **https://beyin-antrenmani-oyun.netlify.app** (Netlify)
+- **https://sudenazmtn.github.io/brain-training-game/** (GitHub Pages)
+
+Both sites run the same Java Swing game in the browser with [CheerpJ](https://cheerpj.com),
+a Java runtime for the browser (Built with CheerpJ). The page and the JAR live in the `docs/` folder.
+Guest progress is saved in the browser.
+
+To update the web version after changing the code, rebuild the JAR (compiled for Java 17) and commit `docs/`:
+
+```
+powershell -ExecutionPolicy Bypass -File build-web.ps1
+```
+
+## Running
+
+Requires JDK 17 or newer. Open the project in IntelliJ IDEA and run `braintraining.Main`.
+
+From the command line:
+
+```
+javac -encoding UTF-8 -d out $(find src -name "*.java")
+cp -r src/braintraining/ui/fonts out/braintraining/ui/
+java -cp out braintraining.Main
+```
+
+## Levels in detail
+
+Click a game to see its levels and rules.
+
+<details>
+<summary><b>Renk Sırası (Color Sequence)</b></summary>
+<br>
+
+15 levels. Each pad plays its own note (Do, Re, Mi, ...), so the game trains both visual and auditory memory.
 
 | Levels | Pads | Goal | Extra rule |
 |---|---|---|---|
@@ -37,24 +215,13 @@ Before each level a short "how to play" card is shown, followed by a 3-2-1 count
 Before a sound-only level, every pad's note is played once so the player can learn them.
 If the computer has no sound device, sound-only levels fall back to lighting the pads.
 
-**Sayı Avı (Number Hunt)**: 10 levels. Click the shuffled numbers in order, starting from 1. The clock starts with the first click; a wrong click adds 2 seconds.
+</details>
 
-| Levels | Numbers | Target time |
-|---|---|---|
-| 1–3 | 9 (3×3) | 15, 12, 10 s |
-| 4–6 | 16 (4×4) | 18, 15, 12 s |
-| 7–8 | 25 (5×5) | 35, 30 s |
-| 9–10 | 36 (6×6) | 55, 48 s |
+<details>
+<summary><b>Renk Tuzağı (Color Trap)</b></summary>
+<br>
 
-Stars: within 80% of the target time = 3, within 90% = 2, within the target = 1.
-
-**Kategori Kartları (Category Cards)**: 10 levels. Draw a card from the deck and drag it to its group. A group card opens a new group; word cards go under their own group. Levels grow from 3 groups with 3 words to 4 groups with 7 words.
-
-Drawing a card and dropping a card (even on a wrong group) are one move each.
-
-Stars: fewest possible moves = 3, up to 2 extra moves = 2, more = 1.
-
-**Renk Tuzağı (Color Trap)**: 15 levels. In 30 seconds, reach the goal with at least 80% accuracy.
+15 levels. In 30 seconds, reach the goal with at least 80% accuracy.
 Every round shows two pieces of information that conflict, and the player must focus on the right one.
 The game has five modes:
 
@@ -82,7 +249,42 @@ The game has five modes:
 
 Adding a new mode means writing one `Challenge` subclass and using it in the level table.
 
-**Şişe Bulmacası (Bottle Puzzle)**: 15 levels. Click a bottle, then click another bottle to pour. Liquid can only go into an empty bottle or onto the same color, and only if there is space. The level is done when every bottle holds a single color.
+</details>
+
+<details>
+<summary><b>Sayı Avı (Number Hunt)</b></summary>
+<br>
+
+10 levels. Click the shuffled numbers in order, starting from 1. The clock starts with the first click; a wrong click adds 2 seconds.
+
+| Levels | Numbers | Target time |
+|---|---|---|
+| 1–3 | 9 (3×3) | 15, 12, 10 s |
+| 4–6 | 16 (4×4) | 18, 15, 12 s |
+| 7–8 | 25 (5×5) | 35, 30 s |
+| 9–10 | 36 (6×6) | 55, 48 s |
+
+Stars: within 80% of the target time = 3, within 90% = 2, within the target = 1.
+
+</details>
+
+<details>
+<summary><b>Kategori Kartları (Category Cards)</b></summary>
+<br>
+
+10 levels. Draw a card from the deck and drag it to its group. A group card opens a new group; word cards go under their own group. Levels grow from 3 groups with 3 words to 4 groups with 7 words.
+
+Drawing a card and dropping a card (even on a wrong group) are one move each.
+
+Stars: fewest possible moves = 3, up to 2 extra moves = 2, more = 1.
+
+</details>
+
+<details>
+<summary><b>Şişe Bulmacası (Bottle Puzzle)</b></summary>
+<br>
+
+15 levels. Click a bottle, then click another bottle to pour. Liquid can only go into an empty bottle or onto the same color, and only if there is space. The level is done when every bottle holds a single color.
 
 Every level is always the same puzzle (it is generated from the level number). A solver (A* search) checks that the puzzle can be solved and finds the shortest solution. Stars depend on how close the player gets to it.
 
@@ -104,7 +306,13 @@ Extra features:
 | 10–14 | 6–9 | Mixes of hidden layers, taller bottles, move limit and fewer undos |
 | 15 | 8 | Hidden layers + move limit + **no undo** |
 
-**Şekil Döndürme (Shape Rotation)**: 15 levels. Within the level's time (20 s at level 1, up to 45 s), reach the goal with at least 80% accuracy.
+</details>
+
+<details>
+<summary><b>Şekil Döndürme (Shape Rotation)</b></summary>
+<br>
+
+15 levels. Within the level's time (20 s at level 1, up to 45 s), reach the goal with at least 80% accuracy.
 Shapes are random polyominoes (squares joined at their edges, like Tetris pieces). Only shapes whose mirror image differs from every rotation are used, so "same or mirror" always has an answer.
 
 | Levels | Squares | Angles | Time | Extra rule |
@@ -122,7 +330,13 @@ Shapes are random polyominoes (squares joined at their edges, like Tetris pieces
 
 At the end the game compares answer times for small (≤ 60°) and large (≥ 120°) rotations. This is the Shepard–Metzler finding: people really rotate the shape in their mind, so bigger angles take longer.
 
-**Gizli Labirent (Hidden Maze)**: 15 levels. First the maze and the way out are shown for a few seconds. Then the walls disappear and the player walks out with the arrow keys (or W A S D, or the on-screen arrows). In the first levels the walls stay visible. Bumping into a wall costs a life and shows that wall in red. Mazes are generated with a randomized depth-first search, so there is exactly one way between any two cells.
+</details>
+
+<details>
+<summary><b>Gizli Labirent (Hidden Maze)</b></summary>
+<br>
+
+15 levels. First the maze and the way out are shown for a few seconds. Then the walls disappear and the player walks out with the arrow keys (or W A S D, or the on-screen arrows). In the first levels the walls stay visible. Bumping into a wall costs a life and shows that wall in red. Mazes are generated with a randomized depth-first search, so there is exactly one way between any two cells.
 
 | Levels | Size | Preview | Extra rule |
 |---|---|---|---|
@@ -145,82 +359,22 @@ Stars: no errors = 3, one error = 2, more = 1. A bump is an error and costs a li
 
 **Hint (H):** if the player forgets the way, the **next 2 steps from the current cell** are shown for a moment. The rest of the way and the walls stay hidden. Walking is paused during the hint. Hints per level: 3 in levels 1–6, 2 in levels 7–12, 3 in levels 13–15. With a hint the level gives at most 2 stars.
 
+</details>
+
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
-## Controls
-
-| Key | Action |
-|---|---|
-| Enter | Start the level / go to the next level from the result card |
-| 1–9 | Pick a pad (Renk Sırası) or an answer (Renk Tuzağı) |
-| Arrow keys | Answer in Direction, Position and Size modes (Renk Tuzağı) |
-| U / Ctrl+Z | Undo a pour (Şişe Bulmacası) |
-| R | Restart the level (Şişe Bulmacası) |
-| H | Hint (Şişe Bulmacası, Gizli Labirent) |
-| C | Symbols / color-blind mode (Şişe Bulmacası) |
-| M | Sound on/off (Renk Sırası, Şişe Bulmacası) |
-| ← / → | Same / Mirror (Şekil Döndürme) |
-| Arrow keys / W A S D | Walk (Gizli Labirent) |
-| Space | Done memorizing, start walking / close the hint (Gizli Labirent) |
-| Esc | Go back (asks for confirmation during a game) |
-
-## Player profiles and online database
-
-When the game starts, the player signs in with a **name and a password**, creates a new profile
-(name, password of at least 6 characters, color), or plays as a **guest**.
-
-- Every finished level is saved online: game, level, score, stars, time played and date.
-- **Statistics** screen: total stars, number of levels played, total time, progress per game, last plays.
-- **Leaderboard**: all players, for all games or one game. Ranked by the sum of the best stars of each level,
-  then by the highest level passed, then by the shorter total time.
-- Stars and unlocked levels follow the player: signing in on another computer brings them back.
-- Guests have no account; their progress stays only on that computer / browser.
-
-The database is [Supabase](https://supabase.com) (PostgreSQL). The schema is in [`database/schema.sql`](database/schema.sql):
-
-| Table | Contents |
-|---|---|
-| `players` | name, password (hashed with bcrypt), color |
-| `sessions` | sign-in tokens |
-| `plays` | one row per finished level: game, level, score, stars, duration, date |
-
-The tables are in a private schema. The game cannot read or write them directly; it can only call
-database functions (`register_player`, `login_player`, `record_play`, `get_progress`, `get_player_stats`,
-`get_recent_plays`, `get_leaderboard`). These functions check the session token, so nobody can save
-a score in another player's name. After 5 wrong passwords a profile is locked for 5 minutes.
-Error messages say exactly what is wrong: no profile with this name, wrong password (with tries left),
-name already taken, password too short, passwords do not match.
-
-The game calls the functions over HTTPS (`braintraining.data.CloudApi`); in the browser CheerpJ sends the
-same request with the browser's `fetch`.
-
-## Play online
-
-**https://sudenazmtn.github.io/brain-training-game/**
-
-The web version runs the same Java Swing game in the browser with [CheerpJ](https://cheerpj.com),
-a Java runtime for the browser (Built with CheerpJ). The page and the JAR live in the `docs/` folder,
-which GitHub Pages serves. Guest progress is saved in the browser.
-
-To update the web version after changing the code, rebuild the JAR (compiled for Java 17) and commit `docs/`:
-
-```
-powershell -ExecutionPolicy Bypass -File build-web.ps1
-```
-
-## Running
-
-Requires JDK 17 or newer. Open the project in IntelliJ IDEA and run `braintraining.Main`.
-
-From the command line:
-
-```
-javac -encoding UTF-8 -d out $(find src -name "*.java")
-cp -r src/braintraining/ui/fonts out/braintraining/ui/
-java -cp out braintraining.Main
-```
-
 ## Project structure
+
+| Package | Contents |
+|---|---|
+| `core` | the `BrainGame` interface, saved progress, best scores, sound |
+| `ui` | window, menu, game screen, profile, statistics and leaderboard screens |
+| `data` | connection to the online database |
+| `games` | one package for each game |
+
+<details>
+<summary><b>All files</b></summary>
+<br>
 
 ```
 src/braintraining/
@@ -285,6 +439,8 @@ src/braintraining/
         ├── Maze.java          maze generation (DFS) and paths (BFS)
         └── LevelSettings.java
 ```
+
+</details>
 
 ### Adding a game
 
