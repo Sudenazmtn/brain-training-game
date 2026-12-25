@@ -30,8 +30,8 @@ import static braintraining.ui.DrawUtils.drawCentered;
  * Görünmeyen bir duvara çarpmak bir can götürür ve o duvar kırmızıyla görünür olur.
  * Canlar bitmeden seviyedeki bütün labirentler tamamlanınca seviye geçilir.
  *
- * Yolu unutan oyuncu ipucu alabilir (H): duvarlar kısa süre geri gelir ve bulunduğu
- * hücreden, kalan yıldızlardan geçerek çıkışa giden yol adım adım çizilir. İpucu sayısı
+ * Yolu unutan oyuncu ipucu alabilir (H): bulunduğu hücreden sonra atması gereken
+ * birkaç adım kısa süre gösterilir; yolun kalanı ve duvarlar gösterilmez. İpucu sayısı
  * sınırlıdır ve ipucu alınan seviyede en çok 2 yıldız kazanılır.
  *
  * İlk seviyeler alıştırır: ezberleme süresizdir, yol az dönüşlüdür ve duvarlar yürürken de
@@ -48,8 +48,9 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
 
     private static final int TICK_MS = 30;
     private static final int TRACE_HOLD_MS = 800;
-    private static final int HINT_STEP_MS = 90;     // ipucunda yolun her adımının çizilme süresi
-    private static final int HINT_HOLD_MS = 1800;   // yol tamamlanınca ekranda kalma süresi
+    private static final int HINT_STEPS = 2;        // ipucunda gösterilen adım sayısı
+    private static final int HINT_STEP_MS = 200;    // ipucunda her adımın çizilme süresi
+    private static final int HINT_HOLD_MS = 1500;   // adımlar çizilince ekranda kalma süresi
     private static final int MAX_MAZE_TRIES = 400;  // az dönüşlü yol bulmak için en çok deneme
     private static final int BETWEEN_MAZES_MS = 1200;
     private static final int RESULT_DISPLAY_MS = 3500;
@@ -101,7 +102,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     private long previewStartNanos;
     private long previewDurationMs;
     private long walkStartNanos;
-    private List<int[]> hintRoute = new ArrayList<>();  // bulunulan hücreden çıkışa giden yol
+    private List<int[]> hintRoute = new ArrayList<>();  // bulunulan hücre ve ipucunun gösterdiği adımlar
     private long hintStartNanos;
 
     // ---- seviyenin toplamı
@@ -226,7 +227,8 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         if (s.walls() != Walls.HIDDEN) {
             text.append(" Yanlış yola sapmak can götürmez ama yıldızı azaltır.");
         }
-        text.append("<br>Yolu unutursan <b>H</b>: kalan yol kısa süre gösterilir (")
+        text.append("<br>Yolu unutursan <b>H</b>: sonraki ").append(HINT_STEPS)
+            .append(" adım gösterilir (")
             .append(s.hints()).append(" ipucu; kullanırsan en çok 2 yıldız).");
         return text.toString();
     }
@@ -407,7 +409,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
     }
 
     /**
-     * Duvarları geri getirir ve bulunulan hücreden çıkışa giden yolu adım adım çizer.
+     * Bulunulan hücreden sonraki en çok {@link #HINT_STEPS} adımı çizer.
      * İpucu açıkken yürünemez; yalnızca izlenip hatırlanır.
      */
     private void showHint() {
@@ -416,10 +418,12 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
         }
         hintsLeft--;
         hintsUsed++;
-        hintRoute = buildRoute(playerX, playerY);
+        List<int[]> remainingRoute = buildRoute(playerX, playerY);
+        hintRoute = remainingRoute.subList(0, Math.min(HINT_STEPS + 1, remainingRoute.size()));
         hintStartNanos = System.nanoTime();
         phase = Phase.HINT;
-        setMessage("Kaldığın yerden çıkışa giden yol", Theme.ACCENT_NAVIGATION);
+        int steps = hintRoute.size() - 1;
+        setMessage(steps == 1 ? "Sonraki adımın" : "Sonraki " + steps + " adımın", Theme.ACCENT_NAVIGATION);
         updateActionButton();
         mazeView.repaint();
     }
@@ -712,7 +716,7 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
                         drawPath(grid, route, steps, ox, oy, cell, ROUTE, (float) (cell * 0.28));
                     }
                 }
-                case WALK -> {
+                case WALK, HINT -> {   // ipucu duvarları geri getirmez
                     drawGridDots(grid, ox, oy, cell);
                     if (settings.walls() == Walls.ALL) {
                         drawWalls(grid, ox, oy, cell, WALL_WALKING, 2.5f);
@@ -720,7 +724,6 @@ public class MazeMemoryGame extends JPanel implements BrainGame {
                         drawVisitedWalls(grid, ox, oy, cell);
                     }
                 }
-                case HINT -> drawWalls(grid, ox, oy, cell, WALL, 3f);
                 default -> drawWalls(grid, ox, oy, cell, WALL_FAINT, 2f);   // labirent bitti: duvarları göster
             }
 
