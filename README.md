@@ -143,7 +143,7 @@ Mazes are generated until the way has few enough turns for the level, so early l
 
 Stars: no errors = 3, one error = 2, more = 1. A bump is an error and costs a life. In levels where walls are visible, taking a wrong way is also an error, but it does not cost a life.
 
-**Hint (H):** if the player forgets the way, the walls come back for a few seconds and the way **from the current cell** to the exit (through the stars that are left) is drawn step by step. Walking is paused during the hint. Hints per level: 3 in levels 1–6, 2 in levels 7–12, 3 in levels 13–15. With a hint the level gives at most 2 stars.
+**Hint (H):** if the player forgets the way, the **next 2 steps from the current cell** are shown for a moment. The rest of the way and the walls stay hidden. Walking is paused during the hint. Hints per level: 3 in levels 1–6, 2 in levels 7–12, 3 in levels 13–15. With a hint the level gives at most 2 stars.
 
 Level settings live in each game's `LevelSettings` class; changing the balance or adding levels only touches that file.
 
