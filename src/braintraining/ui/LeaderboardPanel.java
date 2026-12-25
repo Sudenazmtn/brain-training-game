@@ -145,7 +145,7 @@ public class LeaderboardPanel extends JPanel {
         row.add(rank, BorderLayout.WEST);
         row.add(name, BorderLayout.CENTER);
         JPanel numbers = transparent(new GridLayout(1, 3, 10, 0));
-        numbers.setPreferredSize(new Dimension(230, 28));
+        numbers.setPreferredSize(new Dimension(258, 28));
         numbers.add(stars);
         numbers.add(level);
         numbers.add(time);
