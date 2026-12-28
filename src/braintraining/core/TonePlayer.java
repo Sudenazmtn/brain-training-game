@@ -16,6 +16,7 @@ import java.util.function.Supplier;
  * <pre>
  *   TonePlayer player = new TonePlayer();
  *   player.playNote(0);     // Do
+ *   player.playCorrect();   // kısa, yükselen "doğru" sesi
  *   player.playError();     // kısa, kalın "yanlış" sesi
  *   player.playPour();      // sıvı dökülürken "glu glu" sesi
  * </pre>
@@ -43,12 +44,16 @@ public class TonePlayer {
     private static final int NOTE_MS = 320;
     private static final int ERROR_MS = 380;
     private static final double ERROR_FREQUENCY = 140.0;
+    private static final double[] CORRECT_FREQUENCIES = {659.25, 783.99};   // ince Mi, ince Sol
+    private static final int CORRECT_FIRST_MS = 70;
+    private static final int CORRECT_SECOND_MS = 150;
     private static final double VOLUME = 0.35;
     private static final int POUR_BUBBLES = 3;
     private static final int BUBBLE_MS = 70;
     private static final int BUBBLE_GAP_MS = 75;
 
-    private final Map<String, Clip> clips = new HashMap<>();
+    /** Hazırlanan sesler bütün oyunlarda ortaktır; böylece ses aygıtında gereksiz yer açılmaz. */
+    private static final Map<String, Clip> clips = new HashMap<>();
     private boolean available = true;
     private boolean muted;
 
@@ -77,6 +82,16 @@ public class TonePlayer {
         play(NOTE_FREQUENCIES[index % NOTE_FREQUENCIES.length], NOTE_MS, false);
     }
 
+    /** Doğru cevap sesi: art arda iki kısa, ince nota. */
+    public void playCorrect() {
+        playClip("correct", TonePlayer::synthesizeCorrect);
+    }
+
+    /** Bölümün son doğru hamlesi: en ince nota. */
+    public void playComplete() {
+        playNote(noteCount() - 1);
+    }
+
     public void playError() {
         play(ERROR_FREQUENCY, ERROR_MS, true);
     }
@@ -84,6 +99,14 @@ public class TonePlayer {
     /** Sıvı dökme sesi: art arda yükselen birkaç kısa "baloncuk". */
     public void playPour() {
         playClip("pour", TonePlayer::synthesizePour);
+    }
+
+    /** Yalnızca doğru, yanlış ve bitiş seslerini önceden hazırlar. */
+    public void preloadAnswerSounds() {
+        double last = NOTE_FREQUENCIES[noteCount() - 1];
+        clipFor("correct", TonePlayer::synthesizeCorrect);
+        clipFor(toneKey(ERROR_FREQUENCY, ERROR_MS, true), () -> synthesize(ERROR_FREQUENCY, ERROR_MS, true));
+        clipFor(toneKey(last, NOTE_MS, false), () -> synthesize(last, NOTE_MS, false));
     }
 
     /** Notaları önceden hazırlar; ilk çalışta gecikme olmaz. */
@@ -175,6 +198,16 @@ public class TonePlayer {
 
             writeSample(data, i, wave * envelope * VOLUME);
         }
+        return data;
+    }
+
+    /** "Doğru" sesi: ikincisi biraz daha ince ve uzun iki nota, arada boşluk olmadan. */
+    private static byte[] synthesizeCorrect() {
+        byte[] first = synthesize(CORRECT_FREQUENCIES[0], CORRECT_FIRST_MS, false);
+        byte[] second = synthesize(CORRECT_FREQUENCIES[1], CORRECT_SECOND_MS, false);
+        byte[] data = new byte[first.length + second.length];
+        System.arraycopy(first, 0, data, 0, first.length);
+        System.arraycopy(second, 0, data, first.length, second.length);
         return data;
     }
 
