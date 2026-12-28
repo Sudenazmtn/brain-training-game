@@ -2,6 +2,7 @@ package braintraining.games.rotation;
 
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
+import braintraining.core.TonePlayer;
 import braintraining.ui.DrawUtils;
 import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
@@ -56,6 +57,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
     private static final Font REASON_FONT = Theme.font(Font.PLAIN, 15);
 
     private final Random random = new Random();
+    private final TonePlayer tones = new TonePlayer();
     private final ShapeView shapeView = new ShapeView();
     private final JProgressBar timeBar = new JProgressBar();
     private final JPanel answerPanel = new JPanel();
@@ -191,6 +193,7 @@ public class MentalRotationGame extends JPanel implements BrainGame {
         stop();
         this.level = level;
         settings = LevelSettings.forLevel(level);
+        tones.preloadAnswerSounds();
         correctCount = 0;
         answerCount = 0;
         smallAngles.reset();
@@ -253,14 +256,18 @@ public class MentalRotationGame extends JPanel implements BrainGame {
 
         if (correct) {
             correctCount++;
+            tones.playCorrect();
             allAngles.add(reactionMs);
             if (trial.rotation() <= SMALL_ANGLE) {
                 smallAngles.add(reactionMs);
             } else if (trial.rotation() >= LARGE_ANGLE) {
                 largeAngles.add(reactionMs);
             }
-        } else if (settings.penalty()) {
-            endTimeMillis -= LevelSettings.PENALTY_MS;
+        } else {
+            tones.playError();
+            if (settings.penalty()) {
+                endTimeMillis -= LevelSettings.PENALTY_MS;
+            }
         }
 
         if (settings.explain() || !correct) {

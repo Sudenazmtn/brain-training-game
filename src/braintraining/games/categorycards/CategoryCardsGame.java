@@ -1,6 +1,7 @@
 package braintraining.games.categorycards;
 
 import braintraining.core.BrainGame;
+import braintraining.core.TonePlayer;
 import braintraining.ui.DrawUtils;
 import braintraining.ui.Theme;
 
@@ -58,6 +59,7 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
     private Color flashColor;
     private Runnable onFinish;
 
+    private final TonePlayer tones = new TonePlayer();
     private final JLabel moveLabel = new JLabel();
     private final JLabel leftLabel = new JLabel();
     private final Timer flashTimer = new Timer(FLASH_MS, e -> {
@@ -124,6 +126,7 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
     public void start(int level) {
         stop();
         settings = LevelSettings.forLevel(level);
+        tones.preloadAnswerSounds();
         resetState();
         playing = true;
         repaint();
@@ -214,8 +217,12 @@ public class CategoryCardsGame extends JPanel implements BrainGame {
                 finished = true;
                 playing = false;
                 finishTimer.restart();
+                tones.playComplete();
+            } else {
+                tones.playCorrect();
             }
         } else {
+            tones.playError();
             flash(column, Theme.ERROR);
         }
         updateLabels();

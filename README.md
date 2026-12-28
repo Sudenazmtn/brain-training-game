@@ -89,6 +89,8 @@ Each game has numbered levels (10 levels in Sayı Avı and Kategori Kartları, 1
 and a 3-2-1 countdown come before each level. "Daily training" plays every game at its highest unlocked level
 and ends with a summary: score, stars, best score and new records.
 
+Sounds tell the player what happened: a short high sound for a correct answer and a low one for a mistake.
+
 ## Player profiles and online database
 
 When the game starts, the player signs in with a **name and a password**, creates a new profile
@@ -384,7 +386,7 @@ src/braintraining/
 │   ├── ProgressStore.java     saves stars per level to a file
 │   ├── ScoreBoard.java        saves the best score per level to a file
 │   ├── Stars.java             shared rule: score vs. goal → 0-3 stars
-│   └── TonePlayer.java        generates and plays notes (no sound files needed)
+│   └── TonePlayer.java        generates and plays notes, correct and wrong sounds (no sound files needed)
 ├── ui/
 │   ├── MainFrame.java         window, screen switching, daily training flow
 │   ├── MenuPanel.java         main menu with progress per game

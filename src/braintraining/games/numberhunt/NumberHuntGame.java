@@ -1,6 +1,7 @@
 package braintraining.games.numberhunt;
 
 import braintraining.core.BrainGame;
+import braintraining.core.TonePlayer;
 import braintraining.ui.DrawUtils;
 import braintraining.ui.Theme;
 
@@ -36,6 +37,7 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     private int wrongIndex = -1;
     private Runnable onFinish;
 
+    private final TonePlayer tones = new TonePlayer();
     private final JLabel timeLabel = new JLabel();
     private final JLabel goalLabel = new JLabel();
     private final JLabel nextLabel = new JLabel("", SwingConstants.CENTER);
@@ -100,6 +102,7 @@ public class NumberHuntGame extends JPanel implements BrainGame {
     public void start(int level) {
         stop();
         settings = LevelSettings.forLevel(level);
+        tones.preloadAnswerSounds();
         numbers = shuffled(settings.count(), new Random());
         next = 1;
         penaltyMs = finalMs = 0;
@@ -151,8 +154,12 @@ public class NumberHuntGame extends JPanel implements BrainGame {
                 playing = running = false;
                 clock.stop();
                 finishTimer.restart();
+                tones.playComplete();
+            } else {
+                tones.playCorrect();
             }
         } else {
+            tones.playError();
             penaltyMs += PENALTY_MS;
             wrongIndex = index;
             flash.restart();
