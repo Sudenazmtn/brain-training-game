@@ -2,6 +2,7 @@ package braintraining.games.colorword;
 
 import braintraining.core.BrainGame;
 import braintraining.core.Stars;
+import braintraining.core.TonePlayer;
 import braintraining.ui.DrawUtils;
 import braintraining.ui.SwingUtils;
 import braintraining.ui.Theme;
@@ -54,6 +55,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
     private static final Color MODE_BACKGROUND = new Color(230, 241, 251);
 
     private final Random random = new Random();
+    private final TonePlayer tones = new TonePlayer();
     private final WordView wordView = new WordView();
     private final JProgressBar timeBar = new JProgressBar();
     private final JPanel answerPanel = new JPanel();
@@ -167,6 +169,7 @@ public class ColorWordGame extends JPanel implements BrainGame {
         this.level = level;
         settings = LevelSettings.forLevel(level);
         buttonsBuiltFor = null;
+        tones.preloadAnswerSounds();
 
         timeBar.setMaximum(LevelSettings.DURATION_MS);
         endTimeMillis = System.currentTimeMillis() + LevelSettings.DURATION_MS;
@@ -222,16 +225,20 @@ public class ColorWordGame extends JPanel implements BrainGame {
         answerCount++;
         if (correct) {
             correctCount++;
+            tones.playCorrect();
             // Çelişkinin etkisi yalnızca normal kuralda ve doğru cevaplarda ölçülür.
             if (!ruleSwitched) {
                 (currentRound.isConflict() ? conflictStats : matchingStats).add(reactionMs);
             }
             showFeedback("Doğru", true);
-        } else if (settings.wrongPenalty()) {
-            endTimeMillis -= LevelSettings.PENALTY_MS;
-            showFeedback("Yanlış! −" + LevelSettings.PENALTY_MS / 1000 + " sn", false);
         } else {
-            showFeedback("Yanlış", false);
+            tones.playError();
+            if (settings.wrongPenalty()) {
+                endTimeMillis -= LevelSettings.PENALTY_MS;
+                showFeedback("Yanlış! −" + LevelSettings.PENALTY_MS / 1000 + " sn", false);
+            } else {
+                showFeedback("Yanlış", false);
+            }
         }
 
         nextRound();
